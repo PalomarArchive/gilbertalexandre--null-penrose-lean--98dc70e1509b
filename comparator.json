@@ -1,0 +1,30 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "Solution",
+  "theorem_names": [
+    "NullPenrose.Challenge.photon_sphere_inequality",
+    "NullPenrose.Challenge.ray_identities",
+    "NullPenrose.Challenge.photon_sphere_delay",
+    "NullPenrose.Challenge.kernel_L_bounds",
+    "NullPenrose.Challenge.trace_moment_log_divergence",
+    "NullPenrose.Challenge.conformal_splitting",
+    "NullPenrose.Challenge.break_jump",
+    "NullPenrose.Challenge.dirichlet_orthogonality",
+    "NullPenrose.Challenge.dirichlet_capacity",
+    "NullPenrose.Challenge.picone_pointwise",
+    "NullPenrose.Challenge.picone_integrated",
+    "NullPenrose.Challenge.dominant_energy_cone",
+    "NullPenrose.Challenge.matter_square",
+    "NullPenrose.Challenge.bochner_maximum",
+    "NullPenrose.Challenge.terminal_cost",
+    "NullPenrose.Challenge.lorentz_boost_mass_bound",
+    "NullPenrose.Challenge.tau_one_third_sharp"
+  ],
+  "definition_names": [],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ],
+  "enable_nanoda": true
+}

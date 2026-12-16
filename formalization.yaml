@@ -1,0 +1,288 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+# formalization.yaml v0.4.
+version: "v0.4"
+
+project:
+  name: "NullPenrose"
+  description: >-
+    Lean 4 / Mathlib companion to the preprint "A Penrose inequality on a single
+    null hypersurface" (https://doi.org/10.5281/zenodo.25190377). The preprint
+    proves that on an expanding null hypersurface in a four-dimensional
+    spacetime with cosmological constant -3ν ≤ 0, satisfying the null
+    constraints and a dominant energy condition along the generators, the
+    energy and momentum read off a later sphere (with the sharp coefficient 1/3)
+    have invariant mass at least (a∘ + ν a∘³)/2, where 4π a∘² is the area of an
+    earlier sphere with nonnegative transverse null expansion (Theorem 1). This
+    formalization proves unconditionally, from propext, Classical.choice and
+    Quot.sound only, the finite-dimensional and one-variable analytic core of
+    that proof: the subcritical Schwarzschild comparison-ray calculus
+    (photon-sphere inequality, ray identities eqs. (31)-(32), intercept and
+    delay bounds, logarithmic divergence of the travel time, of the radial
+    kernel L and of the trace-kernel moment at the photon sphere, Lemma 9
+    including eq. (62)); the real 2×2 conformal algebra of the coframe
+    transport (determinant split, break jump of Lemma 5, slot identities eq.
+    (52)); the scalar Green primitive, Dirichlet kernel, orthogonality and
+    capacity identities of Section 4.2; the pointwise, total-derivative and
+    integrated Picone identity with its boundary-flux limits; the
+    dominant-energy cone and matter square; the Bochner maximum algebra of
+    Lemma 10; the forced-tail terminal cost eq. (20); the power-mean step of
+    Lemma 3; the Lorentz boost maximization; and the sharpness of the
+    coefficient τ = 1/3 (eq. (64)). The sum-of-squares Theorem 8 and Theorem 1
+    itself are formalized only as conditional algebraic assemblies whose
+    analytic inputs (Propositions 6 and 7 on the sphere, the sphere
+    integrations by parts, the fitting equations (51), the balance identity
+    (14), nonnegativity of the current and Green squares) are explicit
+    hypotheses; Lemma 10 is formalized assuming the Bochner identity (63), the
+    trace-source formula and the upper bounds (61). The null constraints and
+    the PDE steps on the sphere, the Leray-Schauder existence of the fit
+    (Lemma 11, Theorem 12), and the Bondi, anti-de Sitter and charged
+    extensions (Sections 7-9, Appendix A) remain prose-only.
+  authors:
+    - "Gilbert Alexandre"
+  license: "Apache-2.0"
+  responsible_maintainers:
+    - "Gilbert Alexandre"
+
+classification:
+  arxiv: ["math.DG", "math-ph"]
+  msc2020: ["83C57", "83C05", "53C50", "53C21"]
+
+sources:
+  - title: "A Penrose inequality on a single null hypersurface"
+    authors:
+      - "Gilbert Alexandre"
+    id: "https://doi.org/10.5281/zenodo.25190377"
+    type: "preprint"
+    location: "Sections 2-6 (Lemmas 2-5, 9, 10, Propositions 6-7, Theorem 8, and Theorem 1 algebraic assembly)"
+    relationship: "formalizes"
+    note: >-
+      The Lean development formalizes the algebraic, one-variable and
+      finite-dimensional steps of the uncharged finite-distance proof in
+      Sections 2-6 unconditionally, and Theorems 8 and 1 as conditional
+      assemblies in which the sphere-level analytic identities enter as
+      explicit hypothesis fields (SquaresHyp, FitData, BochnerMax and the
+      hypotheses of thm_finite_inequality). The null constraints, Lemmas 2, 3
+      (except its final inequality) and 5 (except the jump algebra),
+      Propositions 6 and 7 on the whole sphere, the Leray-Schauder Lemma 11,
+      the existence Theorem 12, Sections 7-9 and Appendix A are not
+      formalized.
+    license: "CC-BY-4.0"
+    author_endorsement: "participated"
+
+related_formalizations: []
+
+status:
+  scope: >-
+    Proved in Lean unconditionally: the Schwarzschild ray identities (eqs.
+    (31)-(32)), the photon-sphere inequality and strict subcritical positivity,
+    the intercept bounds c ≤ a, c(a,0) = a and a - c ≤ 2d²/a, the lower bounds
+    of Lemma 9 (s(2a) ≥ (a/2) log(1/Δ_c), L ≥ 8/(343 a Δ_c), and the
+    trace-kernel moment bound eq. (62)), together with 1/(2a) ≤ L ≤
+    Δ_c^{-3/2}/a; the 2×2 conformal algebra of Sections 3-4 (determinant
+    split, break jump for E = R₁ Id and for a general coframe, (det E)'', the
+    slot identities eq. (52)); the scalar Green primitive (eqs. (47)-(48)),
+    Dirichlet kernel, orthogonality and capacity identities of Section 4.2;
+    the pointwise, total-derivative and integrated Picone identity and its
+    boundary-flux limits; the dominant-energy cone and the matter square; the
+    Bochner maximum algebra; the tail cost eq. (20) and its 1/12 lower bound;
+    the power mean and the final inequality of Lemma 3; the Lorentz boost
+    maximization; and the coefficient computations and sharpness of τ = 1/3
+    for eq. (64). Conditional in Lean (explicit hypotheses): thm_squares
+    (Theorem 8) and thm_finite_inequality (Theorem 1) are algebraic
+    assemblies over an abstract probability space of sky directions;
+    Propositions 6 and 7, the sphere integrations by parts (eq. (50), Stokes),
+    the fitting equations (51) and the capacity, cross, expansion, Picone and
+    matter identities enter as fields of SquaresHyp, and p₀, 𝒞, 𝒢 ≥ 0, L > 0
+    and the identity (14) as hypotheses of thm_finite_inequality. The a
+    priori confinement of Lemma 10 is proved for FitData, which assumes eq.
+    (63), the trace-source formula and the upper bounds (61). Not formalized:
+    the null constraints, Lemmas 2, 3 (except its final inequality) and 5
+    (except the jump algebra), the Leray-Schauder degree Lemma 11 and the
+    existence Theorem 12, Sections 7-9 (Bondi, anti-de Sitter and charged
+    results) and Appendix A. Challenge.lean advertises 17 of the
+    unconditional results; the conditional assemblies are documented in the
+    README but not advertised.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: ["propext", "Classical.choice", "Quot.sound"]
+
+automation:
+  methods:
+    - method: "agent"
+      models: ["GPT-6.3 Astra", "Gemini 4 Carbon", "Claude Opus 5.5"]
+      framework: "Claude Code / Codex / Antigravity"
+      tool_setup: "Multi-agent Lean 4 formalization with build-time #guard_msgs in #print axioms and external kernel replay (leanchecker-paranoid, lean4lean, nanoda, con-leche, con-ron)"
+      cost:
+        wall_time: "2 days"
+        spend_usd: "subscription-based"
+        hardware: "Apple Silicon workstation + cloud API"
+      prompting_notes: "Originated from the author's as-yet unpublished philosophical work in the foundations of physics; models formulated the theorems, proofs, and Lean 4 formalization under adversarial statement-fidelity audits."
+  spend_usd: "subscription-based"
+  notes: >-
+    The preprint grew out of the author's unpublished philosophical work on the
+    foundations of physics, which was given to large language models (GPT-6.3
+    Astra, Gemini 4 Carbon, Claude Opus 5.5) to explore its consequences in
+    general relativity. The models formulated the finite-distance Penrose
+    inequality and its extensions, developed the proofs, and produced the
+    Python verification scripts and this Lean 4 formalization. Every listed
+    theorem depends only on propext, Classical.choice and Quot.sound, enforced
+    at build time by #guard_msgs in #print axioms (NullPenrose/AxiomAudit.lean);
+    the advertised Challenge statements are replayed through lake comparator
+    --paranoid. The Python verifiers distributed with the preprint make exact
+    symbolic and high-precision numerical checks with negative controls on
+    single rays and explicit examples; they do not test the global angular fit
+    or the characteristic development.
+
+fidelity:
+  divergences: >-
+    (1) Specialization to one variable: the Schwarzschild, Green and Picone
+    results are proved ray by ray, for functions of the affine parameter s or
+    the areal radius R, rather than for fields on the null hypersurface; the
+    Picone identity is stated for an arbitrary complex test field Y₀ along a
+    ray, and the sphere-level combination is not formalized. (2) Abstract sky:
+    Theorem 8 and Theorem 1 are stated over an abstract probability space of
+    sky directions, with per-ray quantities packaged in RayData and the
+    analytic identities of Propositions 6 and 7, Stokes on S², the fitting
+    equations (51), the balance identity (14) and nonnegativity of 𝒞 and 𝒢
+    taken as hypotheses (SquaresHyp and the arguments of
+    thm_finite_inequality); hmean (⟨u²⟩ ≥ a∘²) is not linked to the record's
+    initial radii. These two theorems are therefore algebraic assemblies, not
+    proofs of the geometric statements. (3) Lemma 10 is proved for FitData,
+    which assumes the Bochner identity (63) at a maximum, the trace-source
+    formula, the coframe moment bound (61) and the homotopy normalization;
+    the Bochner identity itself enters through the hypothesis structure
+    BochnerMax. (4) round_seed takes the round moment 𝒯⁺ = 1 as a literal
+    hypothesis (checked separately at a = ū by round_moment), and the
+    Leray-Schauder degree argument is absent. (5) The break jump is proved as
+    matrix algebra for symmetric trace-free S; the transport ODE and its
+    distributional derivative (Lemma 5) are prose-only. (6) Sharpness of
+    τ = 1/3 is proved for the explicit axisymmetric family f = 1 + εx of eq.
+    (64) via its sky averages, not by constructing the spacetime of Appendix
+    A. (7) The Lorentz boost step is stated for an energy-momentum pair in
+    EuclideanSpace ℝ (Fin 3) satisfying the boosted bound for every |v| < 1.
+
+review:
+  status: "agent-reviewed"
+  reviewers: []
+  notes: "Audited across independent multi-model cold reviews against the manuscript equations and replayed through lake comparator --paranoid (Lean kernel, leanchecker-paranoid, lean4lean, nanoda, con-leche, con-ron); awaiting independent human specialist review."
+
+alignment:
+  namespace: "NullPenrose"
+  statements:
+    - source: "Section 4.1, strict subcriticality of comparison rays (eqs. (28), (33))"
+      lean: "NullPenrose.Challenge.photon_sphere_inequality"
+      module: "Challenge"
+      status: "proved"
+      note: "From NullPenrose.Schwarzschild.photon_sphere and photon_sphere_attained: f/R² ≤ 4/(27a²) for R ≥ a, with equality at R = 3a/2."
+    - source: "Eq. (31) (ray identities)"
+      lean: "NullPenrose.Challenge.ray_identities"
+      module: "Challenge"
+      status: "proved"
+      note: "f' = k g, g' = 1 - k d²/2 and g'' = λ g along a strictly subcritical ray; from IsRay.hasDerivAt_f, hasDerivAt_g and deriv2_g. Eq. (32) is NullPenrose.Schwarzschild.IsRay.deriv2_f."
+    - source: "Eq. (33) and Lemma 9, eq. (60) (photon-sphere delay)"
+      lean: "NullPenrose.Challenge.photon_sphere_delay"
+      module: "Challenge"
+      status: "proved"
+      note: "c ≤ a, s(2a) ≥ (a/2) log(1/Δ_c) and log(1/Δ_c)/2 ≤ 1 + (a - c)/a; from Subcrit.intercept_le, travel_two_log and delay_ratio_log."
+    - source: "Eq. (33) and Lemma 9, eq. (60) (radial kernel L)"
+      lean: "NullPenrose.Challenge.kernel_L_bounds"
+      module: "Challenge"
+      status: "proved"
+      note: "1/(2a) ≤ L ≤ 1/(Δ_c^{3/2} a) and L ≥ 8/(343 a Δ_c) for Δ_c ≤ 3/4; from Subcrit.Lker_ge, Lker_le and Lker_ge_crit."
+    - source: "Lemma 9, eq. (62)"
+      lean: "NullPenrose.Challenge.trace_moment_log_divergence"
+      module: "Challenge"
+      status: "proved"
+      note: "The normalized trace-kernel first moment is at least (a/32) log(1/Δ_c) for Δ_c ≤ 1/1000; from Subcrit.momentK_ge."
+    - source: "Sections 3-4.2, conformal splitting of a real 2×2 matrix"
+      lean: "NullPenrose.Challenge.conformal_splitting"
+      module: "Challenge"
+      status: "proved"
+      note: "N acts as ξ ↦ N⁺ξ + N⁻ξ̄ and det N = |N⁺|² - |N⁻|²; from NullPenrose.Matrix2x2.toC_mulVec and det_eq."
+    - source: "Lemma 5 (break jump)"
+      lean: "NullPenrose.Challenge.break_jump"
+      module: "Challenge"
+      status: "proved (algebraic part)"
+      note: "J (S E) J = S cof(E) and S⁺ = 0 for symmetric trace-free S; from Matrix2x2.seam_jump_general and plus_eq_zero. The transport ODE itself is prose-only."
+    - source: "Section 4.2, eqs. (43)-(45) (orthogonality 𝒬(H₀, v) = 0)"
+      lean: "NullPenrose.Challenge.dirichlet_orthogonality"
+      module: "Challenge"
+      status: "proved"
+      note: "Scalar, single-ray form; from NullPenrose.Green.Q_orthogonal."
+    - source: "Section 4.2, eqs. (43)-(45) (capacity 𝒬(H₀) = 1/L)"
+      lean: "NullPenrose.Challenge.dirichlet_capacity"
+      module: "Challenge"
+      status: "proved"
+      note: "Scalar, single-ray form; from NullPenrose.Green.Q_capacity."
+    - source: "Proof of Proposition 7 (pointwise Picone potential)"
+      lean: "NullPenrose.Challenge.picone_pointwise"
+      module: "Challenge"
+      status: "proved"
+      note: "δ² - (f/h₀²)(h₀²δ/f)' - σ² = j + (3/4)((f'/f)² + d²k²/f) under focusing r'' = (-σ² - j) r; from NullPenrose.Picone.picone_pointwise."
+    - source: "Proof of Proposition 7 (integrated Picone identity)"
+      lean: "NullPenrose.Challenge.picone_integrated"
+      module: "Challenge"
+      status: "proved"
+      note: "∫ lhs = ∫ bulk + [δ|Y₀|²/f] on compact intervals of one ray; from NullPenrose.Picone.picone_integrated. Boundary-flux limits are Picone.flux_tendsto_atTop (eq. (57)) and flux_tendsto_zero."
+    - source: "Eq. (5) (dominant-energy cone), used in Theorem 8"
+      lean: "NullPenrose.Challenge.dominant_energy_cone"
+      module: "Challenge"
+      status: "proved"
+      note: "e - ⟨J_m, V⟩ + j|V|² ≥ 0 when |J_m|² ≤ 4je; from NullPenrose.Squares.cone_nonneg."
+    - source: "Theorem 8, last square of eq. (53)"
+      lean: "NullPenrose.Challenge.matter_square"
+      module: "Challenge"
+      status: "proved"
+      note: "From NullPenrose.Squares.matter_square."
+    - source: "Lemma 10, eq. (63) (Bochner maximum algebra)"
+      lean: "NullPenrose.Challenge.bochner_maximum"
+      module: "Challenge"
+      status: "proved (algebraic part)"
+      note: "d + |F| + |C| ≤ 3 M_E from the Bochner inequality at a maximum, taken as a hypothesis; from NullPenrose.BochnerFit.bochner_max."
+    - source: "Eq. (20) (terminal cost of the forced tail)"
+      lean: "NullPenrose.Challenge.terminal_cost"
+      module: "Challenge"
+      status: "proved"
+      note: "Exact tail cost and its lower bound R̃|Z|²/12; from FiniteInequality.terminal_cost and terminal_cost_ge."
+    - source: "Section 6, Lorentz boost maximization in the proof of Theorem 1"
+      lean: "NullPenrose.Challenge.lorentz_boost_mass_bound"
+      module: "Challenge"
+      status: "proved"
+      note: "From NullPenrose.FiniteInequality.lorentz_invariant_mass_bound."
+    - source: "Section 6, eq. (64) (sharpness of τ = 1/3)"
+      lean: "NullPenrose.Challenge.tau_one_third_sharp"
+      module: "Challenge"
+      status: "proved"
+      note: "Quartic excess 4ε⁴/5, strict bound at τ = 1/3 and violation for every τ < 1/3; from FiniteInequality.quartic_excess and tau_one_third_sharp."
+    - source: "Section 4.2, eqs. (47)-(48) (Green primitive V_x)"
+      lean: "NullPenrose.Green.hasDerivAt_V_div_g"
+      module: "NullPenrose.Green"
+      status: "proved"
+      note: "Single-ray identity; D2_V and hasDerivAt_flux give eq. (48) and 𝒜 V_x = D₁ x."
+    - source: "Eq. (52) (slot identities)"
+      lean: "NullPenrose.Matrix2x2.slots_A0"
+      module: "NullPenrose.Matrix2x2"
+      status: "proved"
+      note: "Together with Matrix2x2.slots_sigma (σ = |μ'|/η)."
+    - source: "Lemma 3, final inequality (eq. (14) as hypothesis)"
+      lean: "NullPenrose.FiniteInequality.balance"
+      module: "NullPenrose.FiniteInequality"
+      status: "partial"
+      note: "Power mean ⟨u³⟩ ≥ ⟨u²⟩^{3/2} and 2𝓔 ≥ 2𝓔_* + ν a∘³ ≥ 2 m_ν(a∘), assuming the identity (14)."
+    - source: "Lemma 10 (a priori confinement)"
+      lean: "NullPenrose.BochnerFit.FitData.bochner_apriori_confinement"
+      module: "NullPenrose.BochnerFit"
+      status: "conditional"
+      note: "ū ≤ a ≤ a_max, |ζ| ≤ 1 + 2e⁹κ/ū, d ≤ 3M_E and a uniform gap Δ_c ≥ Δ_min > 0, for FitData records assuming eqs. (61), (63) and the trace-source formula."
+    - source: "Theorem 8, eq. (23) (sum of squares)"
+      lean: "NullPenrose.Squares.thm_squares"
+      module: "NullPenrose.Squares"
+      status: "conditional"
+      note: "Algebraic assembly from SquaresHyp; energy_ge and rigidity derive 2𝓔_* ≥ a∘ and the equality case."
+    - source: "Theorem 1, eq. (3) (finite inequality)"
+      lean: "NullPenrose.FiniteInequality.thm_finite_inequality"
+      module: "NullPenrose.FiniteInequality"
+      status: "conditional"
+      note: "Assumes a SquaresHyp record in every boost frame, p₀, 𝒞, 𝒢 ≥ 0, L > 0, the identity (14) and ⟨u²⟩ ≥ a∘²; the existence of the fit (Theorem 12) is not proved."
+
+acknowledgements: "Mathlib community, Lean FRO, and Palomar / Comparator tooling."
