@@ -91,7 +91,7 @@ jobs:
   docs:
     name: Build API documentation
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -101,6 +101,20 @@ jobs:
       - uses: leanprover/lean-action@fe408643ea7367d8c0404a8be3975bb145f5fb64
         with:
           build: false
+      - name: Enable swap and memory overcommit for doc-gen4 fork memory
+        run: |
+          sudo fallocate -l 8G /swapfile_docgen
+          sudo chmod 600 /swapfile_docgen
+          sudo mkswap /swapfile_docgen
+          sudo swapon /swapfile_docgen
+          sudo sysctl -w vm.overcommit_memory=1
+      - name: Prebuild coreDocs separately to free Lake RSS
+        working-directory: docbuild
+        env:
+          MATHLIB_NO_CACHE_ON_UPDATE: "1"
+          DISABLE_EQUATIONS: "1"
+          DOCGEN_SRC: github
+        run: lake build «doc-gen4»/coreDocs
       - name: Build doc-gen4 output
         working-directory: docbuild
         env:
