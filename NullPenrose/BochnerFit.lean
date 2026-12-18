@@ -145,6 +145,7 @@ namespace FitData
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P]
   (X : FitData Ω P)
 
+omit [IsProbabilityMeasure P] in
 lemma ha : 0 < X.a := (X.sub_max).ha
 
 /-- `a ≥ ū`, since `c ≤ a` on every ray. -/
@@ -180,6 +181,7 @@ theorem half_sky : 1 / 2 ≤ P.real {ω | (X.a - intercept X.a (X.d ω)) / X.a <
   rw [hcompl, probReal_compl_eq_one_sub hmeas]
   linarith
 
+omit [IsProbabilityMeasure P] in
 /-- On the good half of the sky the impact is uniformly subcritical: `Δ_c > e^{-6}`. -/
 lemma good_Δ {ω : Ω} (hω : (X.a - intercept X.a (X.d ω)) / X.a < 2) :
     Real.exp (-6) < Δc X.a (X.d ω) := by
@@ -191,6 +193,7 @@ lemma good_Δ {ω : Ω} (hω : (X.a - intercept X.a (X.d ω)) / X.a < 2) :
   calc Real.exp (-6) < Real.exp (Real.log (Δc X.a (X.d ω))) := Real.exp_lt_exp.2 this
     _ = Δc X.a (X.d ω) := Real.exp_log hΔ
 
+omit [IsProbabilityMeasure P] in
 /-- On the good half of the sky `1/L ≥ e^{-9} a`. -/
 lemma good_invL {ω : Ω} (hω : (X.a - intercept X.a (X.d ω)) / X.a < 2) :
     Real.exp (-9) * X.a ≤ 1 / Lker X.a (X.d ω) := by
@@ -293,7 +296,7 @@ theorem a_le_amax : X.a ≤ amax X.ubar X.ME := by
       div_le_div_of_nonneg_left (by positivity) hu hua
     linarith
   · apply le_max_of_le_left
-    push_neg at hda
+    push Not at hda
     linarith
 
 /-- The subcritical gap at the maximum: `Δ_c(a, d_max) ≥ Δ_min`, via `eq:crit3`. -/
@@ -303,7 +306,7 @@ theorem Δ_max_ge : Δmin X.ubar X.ME X.κ ≤ Δc X.a X.dmax := by
   have hsub := X.sub_max
   have hΔp := hsub.Δpos
   by_contra hlt
-  push_neg at hlt
+  push Not at hlt
   have hthr : Δc X.a X.dmax ≤ 1 / 1000 := le_trans hlt.le (min_le_left _ _)
   have hmom := hsub.momentK_ge hthr
   have hL := hsub.Lker_ge_crit (by linarith)

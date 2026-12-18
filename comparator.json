@@ -3,6 +3,7 @@
   "solution_module": "Solution",
   "theorem_names": [
     "NullPenrose.Challenge.photon_sphere_inequality",
+    "NullPenrose.Challenge.comparison_ray_exists",
     "NullPenrose.Challenge.ray_identities",
     "NullPenrose.Challenge.photon_sphere_delay",
     "NullPenrose.Challenge.kernel_L_bounds",

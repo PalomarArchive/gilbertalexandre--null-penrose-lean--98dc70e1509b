@@ -36,7 +36,7 @@ theorem cone_nonneg {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
   · have hsq := sq_nonneg (‖Jm‖ - 2 * j * ‖V‖)
     have : 0 ≤ 4 * j * (e - ‖Jm‖ * ‖V‖ + j * ‖V‖ ^ 2) := by nlinarith
     have : 0 ≤ e - ‖Jm‖ * ‖V‖ + j * ‖V‖ ^ 2 := by
-      by_contra hneg; push_neg at hneg; nlinarith
+      by_contra hneg; push Not at hneg; nlinarith
     linarith
   · subst hj'
     have : ‖Jm‖ = 0 := by nlinarith [norm_nonneg Jm]
@@ -63,7 +63,7 @@ theorem matter_square (j f η : ℝ) (vhat α : ℂ) (hη : 0 < η) (hα : α �
   rw [hc, normSq_add]
   have hs : Real.sqrt η ^ 2 = η := Real.sq_sqrt hη.le
   have hnα : normSq α = ‖α‖ ^ 2 := normSq_eq_norm_sq α
-  simp only [normSq_mul, normSq_ofReal, Complex.mul_re, Complex.mul_im, Complex.ofReal_re,
+  simp only [normSq_ofReal, Complex.mul_re, Complex.mul_im, Complex.ofReal_re,
     Complex.ofReal_im, Complex.conj_re, Complex.conj_im, map_mul, Complex.conj_ofReal]
   rw [hnα]
   field_simp

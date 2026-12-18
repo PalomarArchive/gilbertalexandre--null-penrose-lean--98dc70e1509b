@@ -3,7 +3,7 @@ module
 public import NullPenrose.Schwarzschild
 
 /-!
-# Layer 2b: the Picone identity (`ll. 527–543`)
+# Layer 2b: the Picone identity (Section 4.3, proof of Theorem 8)
 
 Along a comparison ray, with `h₀ = r√f`, `δ = h₀'/h₀ - g'/g` and focusing
 `r'' = (-σ² - j) r`, the potential of the Picone integration by parts is
@@ -56,36 +56,49 @@ def Ψ1 (a d : ℝ) (R r r₁ r₂ : ℝ → ℝ) (s : ℝ) : ℝ :=
 
 include hr
 
-lemma G_pos (s : ℝ) : 0 < G a d R s := mul_pos (hr.R_pos s) (hr.D_pos' s)
+lemma G_pos {s : ℝ} (hs : 0 ≤ s) : 0 < G a d R s := mul_pos (hr.R_pos hs) (hr.D_pos' hs)
 
-variable {r r₁ r₂ : ℝ → ℝ} (hr0 : ∀ s, HasDerivAt r (r₁ s) s)
-  (hr1 : ∀ s, HasDerivAt r₁ (r₂ s) s)
+omit hr in
+lemma G_pos_at (ha : 0 < a) (hd0 : 0 ≤ d) (hd : d < dc a) {s : ℝ} (hge : a ≤ R s) :
+    0 < G a d R s :=
+  mul_pos (lt_of_lt_of_le ha hge) (D_pos ha hd0 hd hge)
 
-include hr0 hr1 in
-theorem hasDerivAt_δ {s : ℝ} (hf : 0 < F a R s) (hrs : 0 < r s) :
+omit hr in
+lemma hasDerivAt_δ_at (ha : 0 < a) (hd0 : 0 ≤ d) (hd : d < dc a) {r r₁ r₂ : ℝ → ℝ} {s : ℝ}
+    (hge : a ≤ R s) (hR : HasDerivAt R (D a d (R s)) s) (hr0 : HasDerivAt r (r₁ s) s)
+    (hr1 : HasDerivAt r₁ (r₂ s) s) (hf : 0 < F a R s) (hrs : 0 < r s) :
     HasDerivAt (δ a d R r r₁) (δ1 a d R r r₁ r₂ s) s := by
-  have h1 := (hr1 s).div (hr0 s) hrs.ne'
-  have h2 := (hr.hasDerivAt_f'_U s).div ((hr.hasDerivAt_f s).const_mul 2)
-    (by positivity : (2 * F a R s) ≠ 0)
-  have h3 := (hr.hasDerivAt_g' s).div (hr.hasDerivAt_g s) (G_pos hr s).ne'
+  have h1 := hr1.div hr0 hrs.ne'
+  have h2 := (hasDerivAt_f'_U_at ha hd0 hd hge hR).div
+    ((hasDerivAt_f_at ha hge hR).const_mul 2) (by positivity : (2 * F a R s) ≠ 0)
+  have h3 := (hasDerivAt_g'_at ha hge hR).div (hasDerivAt_g_at ha hd0 hd hge hR)
+    (G_pos_at ha hd0 hd hge).ne'
   have := (h1.add h2).sub h3
   unfold δ δ1 F F1 F2 G G1
   convert this using 1
 
+variable {r r₁ r₂ : ℝ → ℝ} (hr0 : ∀ s, 0 ≤ s → HasDerivAt r (r₁ s) s)
+  (hr1 : ∀ s, 0 ≤ s → HasDerivAt r₁ (r₂ s) s)
+
 include hr0 hr1 in
-theorem hasDerivAt_rsq_δ {s : ℝ} (hf : 0 < F a R s) (hrs : 0 < r s) :
+theorem hasDerivAt_δ {s : ℝ} (hs : 0 ≤ s) (hf : 0 < F a R s) (hrs : 0 < r s) :
+    HasDerivAt (δ a d R r r₁) (δ1 a d R r r₁ r₂ s) s :=
+  hasDerivAt_δ_at hr.ha hr.hd0 hr.hd (hr.hge s hs) (hr.hderiv s hs) (hr0 s hs) (hr1 s hs) hf hrs
+
+include hr0 hr1 in
+theorem hasDerivAt_rsq_δ {s : ℝ} (hs : 0 ≤ s) (hf : 0 < F a R s) (hrs : 0 < r s) :
     HasDerivAt (fun s => r s ^ 2 * δ a d R r r₁ s) (Ψ1 a d R r r₁ r₂ s) s := by
-  have := ((hr0 s).pow 2).mul (hasDerivAt_δ hr hr0 hr1 hf hrs)
+  have := ((hr0 s hs).pow 2).mul (hasDerivAt_δ hr hr0 hr1 hs hf hrs)
   unfold Ψ1
   convert this using 1
   simp only [Pi.pow_apply]; push_cast; ring
 
 include hr0 hr1 in
 /-- `h₀²δ/f = r²δ` near any point with `f > 0`, so `(h₀²δ/f)' = Ψ₁`. -/
-theorem hasDerivAt_h0sq_δ_div_f {s : ℝ} (hf : 0 < F a R s) (hrs : 0 < r s) :
+theorem hasDerivAt_h0sq_δ_div_f {s : ℝ} (hs : 0 ≤ s) (hf : 0 < F a R s) (hrs : 0 < r s) :
     HasDerivAt (fun s => h0 a R r s ^ 2 * δ a d R r r₁ s / F a R s) (Ψ1 a d R r r₁ r₂ s) s := by
-  refine (hasDerivAt_rsq_δ hr hr0 hr1 hf hrs).congr_of_eventuallyEq ?_
-  have hc : ContinuousAt (F a R) s := (hr.hasDerivAt_f s).continuousAt
+  refine (hasDerivAt_rsq_δ hr hr0 hr1 hs hf hrs).congr_of_eventuallyEq ?_
+  have hc : ContinuousAt (F a R) s := (hr.hasDerivAt_f hs).continuousAt
   filter_upwards [hc.eventually (lt_mem_nhds hf)] with t ht
   unfold h0
   rw [mul_pow, Real.sq_sqrt ht.le]
@@ -93,25 +106,24 @@ theorem hasDerivAt_h0sq_δ_div_f {s : ℝ} (hf : 0 < F a R s) (hrs : 0 < r s) :
 
 omit hr in
 /-- `h₀' = r'√f + r f'/(2√f)` and hence `h₀'/h₀ = r'/r + f'/(2f)`. -/
-theorem hasDerivAt_h0 (hr : IsRay a d R) (hr0 : ∀ s, HasDerivAt r (r₁ s) s) {s : ℝ}
-    (hf : 0 < F a R s) :
+theorem hasDerivAt_h0 (hr : IsRay a d R) (hr0 : ∀ s, 0 ≤ s → HasDerivAt r (r₁ s) s) {s : ℝ}
+    (hs : 0 ≤ s) (hf : 0 < F a R s) :
     HasDerivAt (h0 a R r)
       (r₁ s * Real.sqrt (F a R s) + r s * (F1 a d R s / (2 * Real.sqrt (F a R s)))) s := by
-  have hsq := (Real.hasDerivAt_sqrt hf.ne').comp s (hr.hasDerivAt_f s)
-  have := (hr0 s).mul hsq
+  have hsq := (Real.hasDerivAt_sqrt hf.ne').comp s (hr.hasDerivAt_f hs)
+  have := (hr0 s hs).mul hsq
   unfold h0 F1
   convert this using 1
   · funext t; rfl
   · simp only [Function.comp_apply]; ring
 
-/-- The pointwise Picone potential (`ll. 532–537`):
-`δ² - (f/h₀²)(h₀²δ/f)' - σ² = j + (3/4)((f'/f)² + d²k²/f)` under focusing
-`r'' = (-σ² - j) r`. -/
-theorem picone_pointwise {σ2 j : ℝ → ℝ} {s : ℝ} (hf : 0 < F a R s) (hrs : 0 < r s)
+omit hr in
+theorem picone_pointwise_at (ha : 0 < a) (hd0 : 0 ≤ d) (hd : d < dc a) {σ2 j : ℝ → ℝ} {s : ℝ}
+    (hge : a ≤ R s) (hf : 0 < F a R s) (hrs : 0 < r s)
     (hfocus : r₂ s = (-σ2 s - j s) * r s) :
     δ a d R r r₁ s ^ 2 - F a R s / h0 a R r s ^ 2 * Ψ1 a d R r r₁ r₂ s - σ2 s =
       j s + 3 / 4 * ((F1 a d R s / F a R s) ^ 2 + d ^ 2 * k a (R s) ^ 2 / F a R s) := by
-  have hg := G_pos hr s
+  have hg := G_pos_at ha hd0 hd hge
   have hh : h0 a R r s ^ 2 = r s ^ 2 * F a R s := by
     unfold h0; rw [mul_pow, Real.sq_sqrt hf.le]
   rw [hh]
@@ -124,6 +136,15 @@ theorem picone_pointwise {σ2 j : ℝ → ℝ} {s : ℝ} (hf : 0 < F a R s) (hrs
   have hg' : 0 < g a d (R s) := hg
   field_simp
   ring
+
+/-- The pointwise Picone potential (Section 4.3, proof of Theorem 8):
+`δ² - (f/h₀²)(h₀²δ/f)' - σ² = j + (3/4)((f'/f)² + d²k²/f)` under focusing
+`r'' = (-σ² - j) r`. -/
+theorem picone_pointwise {σ2 j : ℝ → ℝ} {s : ℝ} (hs : 0 ≤ s) (hf : 0 < F a R s) (hrs : 0 < r s)
+    (hfocus : r₂ s = (-σ2 s - j s) * r s) :
+    δ a d R r r₁ s ^ 2 - F a R s / h0 a R r s ^ 2 * Ψ1 a d R r r₁ r₂ s - σ2 s =
+      j s + 3 / 4 * ((F1 a d R s / F a R s) ^ 2 + d ^ 2 * k a (R s) ^ 2 / F a R s) :=
+  picone_pointwise_at hr.ha hr.hd0 hr.hd (hr.hge s hs) hf hrs hfocus
 
 /-! ## Total-derivative form for a complex test field -/
 
@@ -171,7 +192,8 @@ def bulk (a d : ℝ) (R r r₁ : ℝ → ℝ) (j ω : ℝ → ℝ) (Y Y' : ℝ �
 def flux (a d : ℝ) (R r r₁ : ℝ → ℝ) (Y : ℝ → ℂ) (s : ℝ) : ℝ :=
   δ a d R r r₁ s / F a R s * normSq (Y s)
 
-lemma h0'_div_h0 {s : ℝ} (hf : 0 < F a R s) (hrs : 0 < r s) :
+omit hr in
+lemma h0'_div_h0_at {s : ℝ} (hf : 0 < F a R s) (hrs : 0 < r s) :
     h0' a d R r r₁ s / h0 a R r s = r₁ s / r s + F1 a d R s / (2 * F a R s) := by
   have hs : 0 < Real.sqrt (F a R s) := Real.sqrt_pos.2 hf
   have hsq : Real.sqrt (F a R s) ^ 2 = F a R s := Real.sq_sqrt hf.le
@@ -179,13 +201,20 @@ lemma h0'_div_h0 {s : ℝ} (hf : 0 < F a R s) (hrs : 0 < r s) :
   conv_rhs => rw [← hsq]
   field_simp
 
-include hr0 hr1 in
-/-- Total-derivative form of the Picone identity: `lhs = bulk + (δ|Y₀|²/f)'`. -/
-theorem picone_total {σ2 j ω : ℝ → ℝ} {Y Y' : ℝ → ℂ} {s : ℝ} (hf : 0 < F a R s)
-    (hrs : 0 < r s) (hfocus : r₂ s = (-σ2 s - j s) * r s) (hY : HasDerivAt Y (Y' s) s) :
+omit hr in
+lemma h0'_div_h0 {s : ℝ} (hf : 0 < F a R s) (hrs : 0 < r s) :
+    h0' a d R r r₁ s / h0 a R r s = r₁ s / r s + F1 a d R s / (2 * F a R s) :=
+  h0'_div_h0_at hf hrs
+
+omit hr in
+theorem picone_total_at (ha : 0 < a) (hd0 : 0 ≤ d) (hd : d < dc a) {σ2 j ω : ℝ → ℝ}
+    {Y Y' : ℝ → ℂ} {s : ℝ} (hge : a ≤ R s) (hR : HasDerivAt R (D a d (R s)) s)
+    (hr0s : HasDerivAt r (r₁ s) s) (hr1s : HasDerivAt r₁ (r₂ s) s)
+    (hf : 0 < F a R s) (hrs : 0 < r s) (hfocus : r₂ s = (-σ2 s - j s) * r s)
+    (hY : HasDerivAt Y (Y' s) s) :
     HasDerivAt (flux a d R r r₁ Y) (lhs a d R σ2 ω Y Y' s - bulk a d R r r₁ j ω Y Y' s) s := by
-  have hδ := hasDerivAt_δ hr hr0 hr1 hf hrs
-  have hF := hr.hasDerivAt_f s
+  have hδ := hasDerivAt_δ_at ha hd0 hd hge hR hr0s hr1s hf hrs
+  have hF := hasDerivAt_f_at ha hge hR
   have hP := hasDerivAt_normSq hY
   have hder := (hδ.div hF hf.ne').mul hP
   unfold flux
@@ -193,10 +222,11 @@ theorem picone_total {σ2 j ω : ℝ → ℝ} {Y Y' : ℝ → ℂ} {s : ℝ} (hf
   · funext t; rfl
   simp only [Pi.div_apply]
   have hh0 : 0 < h0 a R r s := mul_pos hrs (Real.sqrt_pos.2 hf)
-  have hpic := picone_pointwise hr (σ2 := σ2) (j := j) (r₁ := r₁) (r₂ := r₂) hf hrs hfocus
+  have hpic := picone_pointwise_at ha hd0 hd (σ2 := σ2) (j := j) (r₁ := r₁) (r₂ := r₂)
+    hge hf hrs hfocus
   have hsplit := normSq_split (Y s) (Y' s) (h0 a R r s) (h0' a d R r r₁ s) (ω s)
     (G1 a d R s / G a d R s) hh0.ne'
-  have hratio := h0'_div_h0 hr (r₁ := r₁) hf hrs
+  have hratio := h0'_div_h0_at (a := a) (d := d) (R := R) (r := r) (r₁ := r₁) hf hrs
   have hδdef : δ a d R r r₁ s = h0' a d R r r₁ s / h0 a R r s - G1 a d R s / G a d R s := by
     rw [hratio]; rfl
   have hh : h0 a R r s ^ 2 = r s ^ 2 * F a R s := by
@@ -210,7 +240,7 @@ theorem picone_total {σ2 j ω : ℝ → ℝ} {Y Y' : ℝ → ℂ} {s : ℝ} (hf
   unfold lhs bulk
   rw [hsplit, ← hδdef, hratio, hh]
   have hf' : 0 < f a (R s) := hf
-  have hg' : 0 < g a d (R s) := G_pos hr s
+  have hg' : 0 < g a d (R s) := G_pos_at ha hd0 hd hge
   unfold F F1 G at *
   rw [← sub_eq_zero]
   calc _ = normSq (Y s) / f a (R s) *
@@ -220,6 +250,15 @@ theorem picone_total {σ2 j ω : ℝ → ℝ} {Y Y' : ℝ → ℂ} {s : ℝ} (hf
         field_simp; ring
     _ = 0 := by rw [hpic, sub_self, mul_zero]
 
+include hr0 hr1 in
+/-- Total-derivative form of the Picone identity: `lhs = bulk + (δ|Y₀|²/f)'`. -/
+theorem picone_total {σ2 j ω : ℝ → ℝ} {Y Y' : ℝ → ℂ} {s : ℝ} (hs : 0 ≤ s) (hf : 0 < F a R s)
+    (hrs : 0 < r s) (hfocus : r₂ s = (-σ2 s - j s) * r s) (hY : HasDerivAt Y (Y' s) s) :
+    HasDerivAt (flux a d R r r₁ Y) (lhs a d R σ2 ω Y Y' s - bulk a d R r r₁ j ω Y Y' s) s :=
+  picone_total_at hr.ha hr.hd0 hr.hd (hr.hge s hs) (hr.hderiv s hs) (hr0 s hs) (hr1 s hs)
+    hf hrs hfocus hY
+
+omit hr in
 /-- Non-negativity of the bulk when `j ≥ 0` and `f > 0`. -/
 theorem bulk_nonneg {j ω : ℝ → ℝ} {Y Y' : ℝ → ℂ} {s : ℝ} (hf : 0 < F a R s) (hj : 0 ≤ j s) :
     0 ≤ bulk a d R r r₁ j ω Y Y' s := by
@@ -232,12 +271,18 @@ theorem bulk_nonneg {j ω : ℝ → ℝ} {Y Y' : ℝ → ℂ} {s : ℝ} (hf : 0 
     positivity
   exact add_nonneg (mul_nonneg h1 (normSq_nonneg _)) (mul_nonneg h2 h3)
 
-include hr0 hr1 in
-/-- The integrated Picone identity on `[s₀,s₁] ⊂ (0,∞)`:
-`∫ lhs = ∫ bulk + [δ|Y₀|²/f]_{s₀}^{s₁}`, with non-negative bulk. -/
-theorem picone_integrated {σ2 j ω : ℝ → ℝ} {Y Y' : ℝ → ℂ} {s₀ s₁ : ℝ} (hle : s₀ ≤ s₁)
+omit hr in
+/-- The integrated Picone identity localized to a smooth interval `[s₀, s₁]`:
+`∫ lhs = ∫ bulk + [δ|Y₀|²/f]_{s₀}^{s₁}`, with non-negative bulk when `j ≥ 0`. -/
+theorem picone_integrated (ha : 0 < a) (hd0 : 0 ≤ d) (hd : d < dc a)
+    {σ2 j ω : ℝ → ℝ} {Y Y' : ℝ → ℂ} {s₀ s₁ : ℝ} (hle : s₀ ≤ s₁)
+    (hge : ∀ s ∈ Icc s₀ s₁, a ≤ R s)
+    (hR : ∀ s ∈ Icc s₀ s₁, HasDerivAt R (D a d (R s)) s)
+    (hr0 : ∀ s ∈ Icc s₀ s₁, HasDerivAt r (r₁ s) s)
+    (hr1 : ∀ s ∈ Icc s₀ s₁, HasDerivAt r₁ (r₂ s) s)
     (hf : ∀ s ∈ Icc s₀ s₁, 0 < F a R s) (hrs : ∀ s ∈ Icc s₀ s₁, 0 < r s)
-    (hfocus : ∀ s, r₂ s = (-σ2 s - j s) * r s) (hY : ∀ s, HasDerivAt Y (Y' s) s)
+    (hfocus : ∀ s ∈ Icc s₀ s₁, r₂ s = (-σ2 s - j s) * r s)
+    (hY : ∀ s ∈ Icc s₀ s₁, HasDerivAt Y (Y' s) s)
     (hL : IntervalIntegrable (lhs a d R σ2 ω Y Y') volume s₀ s₁)
     (hB : IntervalIntegrable (bulk a d R r r₁ j ω Y Y') volume s₀ s₁) :
     ∫ s in s₀..s₁, lhs a d R σ2 ω Y Y' s =
@@ -247,7 +292,8 @@ theorem picone_integrated {σ2 j ω : ℝ → ℝ} {Y Y' : ℝ → ℂ} {s₀ s�
     (f := flux a d R r r₁ Y) (f' := fun s => lhs a d R σ2 ω Y Y' s - bulk a d R r r₁ j ω Y Y' s)
     (fun s hs => by
       rw [uIcc_of_le hle] at hs
-      exact picone_total hr hr0 hr1 (hf s hs) (hrs s hs) (hfocus s) (hY s))
+      exact picone_total_at ha hd0 hd (hge s hs) (hR s hs) (hr0 s hs) (hr1 s hs)
+        (hf s hs) (hrs s hs) (hfocus s hs) (hY s hs))
     (hL.sub hB)
   rw [intervalIntegral.integral_sub hL hB] at hFTC
   exact sub_eq_iff_eq_add'.mp hFTC
@@ -295,7 +341,7 @@ theorem flux_tendsto_atTop {H H' Gg Gg' Ff P : ℝ → ℝ} {p q Z : ℝ}
     intro h0; rw [h0, zero_div] at h1; exact lt_irrefl _ h1
   have hGne : Gg s ≠ 0 := by
     intro h0; rw [h0, zero_div] at h2; exact lt_irrefl _ h2
-  simp only [Pi.div_apply, Pi.mul_apply]
+  simp only [Pi.div_apply]
   have h3' := h3.ne'
   have hs' := hs.ne'
   field_simp

@@ -29,6 +29,9 @@ Every exported theorem must depend only on `propext`, `Classical.choice` and `Qu
 /-- info: 'NullPenrose.Schwarzschild.subcritical_positivity' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms NullPenrose.Schwarzschild.subcritical_positivity
+/-- info: 'NullPenrose.Schwarzschild.comparison_ray_exists' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms NullPenrose.Schwarzschild.comparison_ray_exists
 /-- info: 'NullPenrose.Schwarzschild.IsRay.hasDerivAt_f' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms NullPenrose.Schwarzschild.IsRay.hasDerivAt_f

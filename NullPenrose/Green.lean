@@ -41,33 +41,33 @@ def V₁ (a d : ℝ) (R x₁ I l : ℝ → ℝ) (C s : ℝ) : ℝ :=
 
 include hr
 
-lemma g_pos (s : ℝ) : 0 < g a d (R s) := by
-  unfold g; exact mul_pos (hr.R_pos s) (hr.D_pos' s)
+lemma g_pos {s : ℝ} (hs : 0 ≤ s) : 0 < g a d (R s) := by
+  unfold g; exact mul_pos (hr.R_pos hs) (hr.D_pos' hs)
 
-variable (hx : ∀ s, HasDerivAt x (x₁ s) s) (hx₁ : ∀ s, HasDerivAt x₁ (x₂ s) s)
-  (hI : ∀ s, HasDerivAt I (k a (R s) * x s) s)
-  (hl : ∀ s, HasDerivAt l (f a (R s) / g a d (R s) ^ 2) s)
+variable (hx : ∀ s, 0 ≤ s → HasDerivAt x (x₁ s) s) (hx₁ : ∀ s, 0 ≤ s → HasDerivAt x₁ (x₂ s) s)
+  (hI : ∀ s, 0 ≤ s → HasDerivAt I (k a (R s) * x s) s)
+  (hl : ∀ s, 0 ≤ s → HasDerivAt l (f a (R s) / g a d (R s) ^ 2) s)
 
 include hx hI hl in
 /-- `V_x' = V₁`: the terms containing `x` from `f'` and `I_x'` cancel. -/
-theorem hasDerivAt_V (s : ℝ) : HasDerivAt (V a d R x I l C) (V₁ a d R x₁ I l C s) s := by
-  have hf := hr.hasDerivAt_f s
-  have hg := hr.hasDerivAt_g s
-  have h := ((hf.mul (hx s)).sub (hg.mul (hI s))).add ((hg.const_mul C).mul (hl s))
+theorem hasDerivAt_V {s : ℝ} (hs : 0 ≤ s) : HasDerivAt (V a d R x I l C) (V₁ a d R x₁ I l C s) s := by
+  have hf := hr.hasDerivAt_f hs
+  have hg := hr.hasDerivAt_g hs
+  have h := ((hf.mul (hx s hs)).sub (hg.mul (hI s hs))).add ((hg.const_mul C).mul (hl s hs))
   unfold V V₁ gp
   convert h using 1
-  have := g_pos hr s
+  have := g_pos hr hs
   field_simp; ring
 
 include hx hI hl in
 /-- `eq:primitive`: `(V_x/g)' = f (x/g)' + C f/g²`. -/
-theorem hasDerivAt_V_div_g (s : ℝ) :
+theorem hasDerivAt_V_div_g {s : ℝ} (hs : 0 ≤ s) :
     HasDerivAt (fun s => V a d R x I l C s / g a d (R s))
       (f a (R s) * ((x₁ s * g a d (R s) - x s * gp a d R s) / g a d (R s) ^ 2) +
         C * f a (R s) / g a d (R s) ^ 2) s := by
-  have hg := hr.hasDerivAt_g s
-  have hpos := g_pos hr s
-  have h := (hasDerivAt_V hr C hx hI hl s).div hg hpos.ne'
+  have hg := hr.hasDerivAt_g hs
+  have hpos := g_pos hr hs
+  have h := (hasDerivAt_V hr C hx hI hl hs).div hg hpos.ne'
   convert h using 1
   unfold V V₁ gp
   field_simp
@@ -81,14 +81,14 @@ def V₂ (a d : ℝ) (R x x₁ x₂ I l : ℝ → ℝ) (C s : ℝ) : ℝ :=
       (k a (R s) * g a d (R s) * g a d (R s) - f a (R s) * gp a d R s) / g a d (R s) ^ 2)
 
 include hx₁ hI hl in
-theorem hasDerivAt_V₁ (s : ℝ) :
+theorem hasDerivAt_V₁ {s : ℝ} (hs : 0 ≤ s) :
     HasDerivAt (V₁ a d R x₁ I l C) (V₂ a d R x x₁ x₂ I l C s) s := by
-  have hf := hr.hasDerivAt_f s
-  have hg := hr.hasDerivAt_g s
-  have hg' := hr.hasDerivAt_g' s
-  have hpos := g_pos hr s
-  have h := ((hf.mul (hx₁ s)).sub (hg'.mul (hI s))).add
-    (((hg'.mul (hl s)).add (hf.div hg hpos.ne')).const_mul C)
+  have hf := hr.hasDerivAt_f hs
+  have hg := hr.hasDerivAt_g hs
+  have hg' := hr.hasDerivAt_g' hs
+  have hpos := g_pos hr hs
+  have h := ((hf.mul (hx₁ s hs)).sub (hg'.mul (hI s hs))).add
+    (((hg'.mul (hl s hs)).add (hf.div hg hpos.ne')).const_mul C)
   unfold V₁ V₂
   convert h using 1
   · funext t; simp only [Pi.add_apply, Pi.sub_apply, Pi.mul_apply, Pi.div_apply, gp]
@@ -101,37 +101,40 @@ def kp (a d : ℝ) (R : ℝ → ℝ) (s : ℝ) : ℝ := -3 * a * D a d (R s) / R
 def Kray (a d : ℝ) (R l : ℝ → ℝ) (s : ℝ) : ℝ := k a (R s) - d ^ 2 * kp a d R s * l s
 
 /-- `eq:P`: `D₂ V_x = (f x')' + U x + d² k' I_x + C K` (with `D₂ = ∂² + λ`). -/
-theorem D2_V (s : ℝ) :
+theorem D2_V {s : ℝ} (hs : 0 ≤ s) :
     V₂ a d R x x₁ x₂ I l C s + lam a d (R s) * V a d R x I l C s =
       (k a (R s) * g a d (R s) * x₁ s + f a (R s) * x₂ s) + U a d (R s) * x s +
         d ^ 2 * kp a d R s * I s + C * Kray a d R l s := by
-  have hR := hr.R_pos s
-  have hD := hr.D_pos' s
+  have hR := hr.R_pos hs
+  have hD := hr.D_pos' hs
   unfold V₂ V U Kray kp gp lam g k
   field_simp; ring
 
-/-- The weighted flux `(g²/f)(V_x/g)' = g x' - g' x + C`. -/
+/-- The regular polynomial extension `g x' - g' x + C` across `f = 0`, agreeing with the weighted
+flux `(g²/f)(V_x/g)'` wherever `f ≠ 0` (`flux_eq`). -/
 def flux (a d : ℝ) (R x x₁ : ℝ → ℝ) (C s : ℝ) : ℝ :=
   g a d (R s) * x₁ s - gp a d R s * x s + C
 
-theorem flux_eq (s : ℝ) (hf0 : f a (R s) ≠ 0) :
+theorem flux_eq {s : ℝ} (hs : 0 ≤ s) (hf0 : f a (R s) ≠ 0) :
     g a d (R s) ^ 2 / f a (R s) *
       (f a (R s) * ((x₁ s * g a d (R s) - x s * gp a d R s) / g a d (R s) ^ 2) +
         C * f a (R s) / g a d (R s) ^ 2) = flux a d R x x₁ C s := by
-  have := g_pos hr s
+  have := g_pos hr hs
   unfold flux; field_simp
 
 include hx hx₁ in
-/-- `𝒜 V_x = D₁ x`: the flux has derivative `g (x'' - λ x)`, so
-`g⁻¹ ((g²/f)(V_x/g)')' = x'' - λ x`. -/
-theorem hasDerivAt_flux (s : ℝ) :
+/-- `𝒜 V_x = D₁ x` on `[0, ∞)`: the regular polynomial flux `g x' - g' x + C` (which agrees with
+`(g²/f)(V_x/g)'` wherever `f ≠ 0` by `flux_eq`) has derivative `g (x'' - λ x)` for `s ≥ 0`
+(derivatives at `s = 0` understood on `[0, ∞)`), so `g⁻¹ ((g²/f)(V_x/g)')' = x'' - λ x` wherever
+`f ≠ 0`. -/
+theorem hasDerivAt_flux {s : ℝ} (hs : 0 ≤ s) :
     HasDerivAt (flux a d R x x₁ C) (g a d (R s) * (x₂ s - lam a d (R s) * x s)) s := by
-  have hg := hr.hasDerivAt_g s
-  have hg' := hr.hasDerivAt_g' s
-  have h := ((hg.mul (hx₁ s)).sub (hg'.mul (hx s))).add_const C
+  have hg := hr.hasDerivAt_g hs
+  have hg' := hr.hasDerivAt_g' hs
+  have h := ((hg.mul (hx₁ s hs)).sub (hg'.mul (hx s hs))).add_const C
   unfold flux
   convert h using 1
-  · funext t; simp only [Pi.add_apply, Pi.sub_apply, Pi.mul_apply, gp]
+  · funext t; simp only [Pi.sub_apply, Pi.mul_apply, gp]
   · ring
 
 end Primitive
@@ -142,12 +145,14 @@ section Capacity
 
 variable {F G l : ℝ → ℝ} {Lc : ℝ}
 
-/-- `𝒬(H₀, v) = 0`: on a ray where `f, g > 0` for `s > 0`, with `l' = f/g²` and `H₀ = g l/L`,
-the weight `(g²/f)(H₀/g)' = 1/L` is constant, so the pairing is the total variation of `v/g`,
-which vanishes when `v/g` vanishes at both endpoints. -/
+/-- `𝒬(H₀, v) = 0`: for `F, G > 0` on `(0, ∞)` and `Lc ≠ 0`, with `v` representing the normalized
+smooth test ratio `v/g` (`ContinuousWithinAt v (Ici 0) 0`, `v 0 = 0`, `v → 0` at infinity,
+differentiable on `(0, ∞)` without a derivative jump) and `w = v'`, the weight
+`(G²/F)(F/(G² Lc)) = 1/Lc` is constant, so the pairing equals `(1/Lc)` times the endpoint
+difference `0 - v 0 = 0`. -/
 theorem Q_orthogonal {v w : ℝ → ℂ} (hL : Lc ≠ 0)
     (hF : ∀ s, 0 < s → 0 < F s) (hG : ∀ s, 0 < s → 0 < G s)
-    (hlv : ∀ s, 0 < s → HasDerivAt l (F s / G s ^ 2) s)
+    (_hlv : ∀ s, 0 < s → HasDerivAt l (F s / G s ^ 2) s)
     (hv : ∀ s ∈ Ioi (0:ℝ), HasDerivAt v (w s) s) (hv0 : ContinuousWithinAt v (Ici 0) 0)
     (hvz : v 0 = 0) (hvinf : Tendsto v atTop (𝓝 0)) (hw : IntegrableOn w (Ioi 0)) :
     ∫ s in Ioi (0:ℝ), ((G s ^ 2 / F s * (F s / (G s ^ 2 * Lc)) : ℝ) : ℂ) * w s = 0 := by
@@ -174,7 +179,9 @@ theorem hasDerivAt_H0_div_g (hL : Lc ≠ 0) {s : ℝ} (hGs : G s ≠ 0)
   convert hl.div_const Lc using 1
   field_simp
 
-/-- `𝒬(H₀) = 1/L` with `L = ∫_0^∞ f/g²`. -/
+/-- `𝒬(H₀) = 1/L`: expanded weighted energy identity `∫_0^∞ (G²/F)(F/(G² Lc))² = 1/Lc` for
+`F, G > 0` on `(0, ∞)` and `Lc = ∫_0^∞ F/G² ≠ 0` (the Dirichlet energy of the ramp `H₀ = G l / Lc`
+whenever `F/G²` admits a primitive `l`). -/
 theorem Q_capacity (hF : ∀ s, 0 < s → 0 < F s) (hG : ∀ s, 0 < s → 0 < G s)
     (hLdef : Lc = ∫ s in Ioi (0:ℝ), F s / G s ^ 2) (hL : Lc ≠ 0) :
     ∫ s in Ioi (0:ℝ), G s ^ 2 / F s * (F s / (G s ^ 2 * Lc)) ^ 2 = 1 / Lc := by
@@ -259,7 +266,7 @@ theorem hasDerivAt_greenSplit (y : ℝ) : HasDerivAt (greenSplit L h) (greenDeri
       c2.aestronglyMeasurable.stronglyMeasurableAtFilter c2.continuousAt
   have hl1 : HasDerivAt (fun y => (L - y) / L) (-(1 / L)) y := by
     have := ((hasDerivAt_id y).const_sub L).div_const L
-    convert this using 1 <;> first | rfl | ring | (funext t; simp)
+    convert this using 1 <;> first | rfl | ring
   have hl2 : HasDerivAt (fun y => y / L) (1 / L) y := by
     have := (hasDerivAt_id y).div_const L
     convert this using 1; simp

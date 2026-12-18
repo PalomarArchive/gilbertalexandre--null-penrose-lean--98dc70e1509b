@@ -176,13 +176,14 @@ lemma Q_le_quadratic {a d R : ℝ} (ha : 0 < a) (hR : a ≤ R) (hΔ : 0 ≤ Δc 
 
 /-! ## Radial ODE identities along a comparison ray (`eq:id1`, `eq:id2`) -/
 
-/-- A comparison ray: `R(s) ≥ a`, `R' = D(R)`, strictly subcritical impact. -/
+/-- A comparison ray on `[0, ∞)`: `R(s) ≥ a` and `R'(s) = D(R(s))` for `s ≥ 0`, with strictly
+subcritical impact. -/
 structure IsRay (a d : ℝ) (R : ℝ → ℝ) : Prop where
   ha : 0 < a
   hd0 : 0 ≤ d
   hd : d < dc a
-  hge : ∀ s, a ≤ R s
-  hderiv : ∀ s, HasDerivAt R (D a d (R s)) s
+  hge : ∀ s, 0 ≤ s → a ≤ R s
+  hderiv : ∀ s, 0 ≤ s → HasDerivAt R (D a d (R s)) s
 
 lemma hasDerivAt_Q (a d : ℝ) {R : ℝ} (hR : R ≠ 0) :
     HasDerivAt (Q a d) (2 * d ^ 2 / R ^ 3 - 3 * a * d ^ 2 / R ^ 4) R := by
@@ -197,144 +198,190 @@ lemma hasDerivAt_Q (a d : ℝ) {R : ℝ} (hR : R ≠ 0) :
   convert ((hasDerivAt_const R (1:ℝ)).sub h2).add h3 using 1
   simp only [inv_pow]; field_simp; ring
 
+/-- Pointwise ray derivative of `D`. -/
+lemma hasDerivAt_D_at {a d : ℝ} {R : ℝ → ℝ} {s : ℝ} (ha : 0 < a) (hd0 : 0 ≤ d) (hd : d < dc a)
+    (hge : a ≤ R s) (hderiv : HasDerivAt R (D a d (R s)) s) :
+    HasDerivAt (fun t => D a d (R t))
+      (d ^ 2 / R s ^ 3 - 3 * a * d ^ 2 / (2 * R s ^ 4)) s := by
+  have hR : 0 < R s := lt_of_lt_of_le ha hge
+  have hQ := Q_pos ha hd0 hd hge
+  have hsq := Real.hasDerivAt_sqrt hQ.ne'
+  have hc := hsq.comp s ((hasDerivAt_Q a d hR.ne').comp s hderiv)
+  have hD := D_pos ha hd0 hd hge
+  unfold D at hD ⊢
+  convert hc using 1
+  · funext t; rfl
+  · have hne : Real.sqrt (Q a d (R s)) ≠ 0 := hD.ne'
+    unfold D
+    field_simp
+
+/-- Pointwise `eq:id1`: `f' = k g`. -/
+theorem hasDerivAt_f_at {a d : ℝ} {R : ℝ → ℝ} {s : ℝ} (ha : 0 < a) (hge : a ≤ R s)
+    (hderiv : HasDerivAt R (D a d (R s)) s) :
+    HasDerivAt (fun t => f a (R t)) (k a (R s) * g a d (R s)) s := by
+  have hR : 0 < R s := lt_of_lt_of_le ha hge
+  have h := (hderiv.inv hR.ne').const_mul a
+  have e : (fun t => f a (R t)) = fun t => 1 - a * (R t)⁻¹ := by
+    funext t; unfold f; ring
+  rw [e]
+  convert (hasDerivAt_const s (1:ℝ)).sub h using 1
+  unfold k g; field_simp; ring
+
+/-- Pointwise `eq:id1`: `g' = 1 - k d²/2`. -/
+theorem hasDerivAt_g_at {a d : ℝ} {R : ℝ → ℝ} {s : ℝ} (ha : 0 < a) (hd0 : 0 ≤ d) (hd : d < dc a)
+    (hge : a ≤ R s) (hderiv : HasDerivAt R (D a d (R s)) s) :
+    HasDerivAt (fun t => g a d (R t)) (1 - k a (R s) * d ^ 2 / 2) s := by
+  have hR : 0 < R s := lt_of_lt_of_le ha hge
+  have h := hderiv.mul (hasDerivAt_D_at ha hd0 hd hge hderiv)
+  unfold g
+  convert h using 1
+  have : D a d (R s) * D a d (R s) = Q a d (R s) := by
+    rw [← pow_two]; exact D_sq ha hd0 hd hge
+  rw [this]; unfold Q f k; field_simp; ring
+
+/-- Pointwise `eq:id1`: `(1 - k d²/2)' = λ g`. -/
+theorem hasDerivAt_g'_at {a d : ℝ} {R : ℝ → ℝ} {s : ℝ} (ha : 0 < a) (hge : a ≤ R s)
+    (hderiv : HasDerivAt R (D a d (R s)) s) :
+    HasDerivAt (fun t => 1 - k a (R t) * d ^ 2 / 2) (lam a d (R s) * g a d (R s)) s := by
+  have hR : 0 < R s := lt_of_lt_of_le ha hge
+  have h := ((hderiv.pow 3).inv (pow_ne_zero 3 hR.ne')).const_mul (a * d ^ 2 / 2)
+  have e : (fun t => 1 - k a (R t) * d ^ 2 / 2) =
+      fun t => 1 - a * d ^ 2 / 2 * (R t ^ 3)⁻¹ := by
+    funext t; unfold k; ring
+  rw [e]
+  convert (hasDerivAt_const s (1:ℝ)).sub h using 1
+  unfold lam g; simp only [Pi.pow_apply]; field_simp; ring
+
+/-- Pointwise `k' = -3 a D/R⁴`. -/
+theorem hasDerivAt_k_at {a d : ℝ} {R : ℝ → ℝ} {s : ℝ} (ha : 0 < a) (hge : a ≤ R s)
+    (hderiv : HasDerivAt R (D a d (R s)) s) :
+    HasDerivAt (fun t => k a (R t)) (-3 * a * D a d (R s) / R s ^ 4) s := by
+  have hR : 0 < R s := lt_of_lt_of_le ha hge
+  have h := ((hderiv.pow 3).inv (pow_ne_zero 3 hR.ne')).const_mul a
+  have e : (fun t => k a (R t)) = fun t => a * (R t ^ 3)⁻¹ := by
+    funext t; unfold k; ring
+  rw [e]
+  convert h using 1
+  simp only [Pi.pow_apply]; field_simp; ring
+
+/-- Pointwise algebraic core of `eq:id2`: `(k' g + k g')/2 + (3/4) d² k² = U`. -/
+theorem fpp_eq_at {a d : ℝ} {R : ℝ → ℝ} {s : ℝ} (ha : 0 < a) (hd0 : 0 ≤ d) (hd : d < dc a)
+    (hge : a ≤ R s) :
+    (-3 * a * D a d (R s) / R s ^ 4 * g a d (R s) + k a (R s) * (1 - k a (R s) * d ^ 2 / 2)) / 2 +
+      3 / 4 * d ^ 2 * k a (R s) ^ 2 = U a d (R s) := by
+  have hR : 0 < R s := lt_of_lt_of_le ha hge
+  have hD : D a d (R s) * D a d (R s) = Q a d (R s) := by
+    rw [← pow_two]; exact D_sq ha hd0 hd hge
+  unfold U g lam
+  have e : -3 * a * D a d (R s) / R s ^ 4 * (R s * D a d (R s)) =
+      -3 * a * (D a d (R s) * D a d (R s)) / R s ^ 3 := by
+    field_simp
+  rw [e, hD]
+  unfold Q f k; field_simp; ring
+
+/-- Pointwise `f'' = 2U - (3/2) d² k²`. -/
+theorem hasDerivAt_f'_U_at {a d : ℝ} {R : ℝ → ℝ} {s : ℝ} (ha : 0 < a) (hd0 : 0 ≤ d)
+    (hd : d < dc a) (hge : a ≤ R s) (hderiv : HasDerivAt R (D a d (R s)) s) :
+    HasDerivAt (fun t => k a (R t) * g a d (R t))
+      (2 * U a d (R s) - 3 / 2 * d ^ 2 * k a (R s) ^ 2) s := by
+  convert (hasDerivAt_k_at ha hge hderiv).mul (hasDerivAt_g_at ha hd0 hd hge hderiv) using 1
+  linarith [fpp_eq_at ha hd0 hd hge]
+
 namespace IsRay
 
 variable {a d : ℝ} {R : ℝ → ℝ} (hr : IsRay a d R)
 include hr
 
-lemma R_pos (s : ℝ) : 0 < R s := lt_of_lt_of_le hr.ha (hr.hge s)
+lemma R_pos {s : ℝ} (hs : 0 ≤ s) : 0 < R s := lt_of_lt_of_le hr.ha (hr.hge s hs)
 
-lemma D_pos' (s : ℝ) : 0 < D a d (R s) := D_pos hr.ha hr.hd0 hr.hd (hr.hge s)
+lemma D_pos' {s : ℝ} (hs : 0 ≤ s) : 0 < D a d (R s) := D_pos hr.ha hr.hd0 hr.hd (hr.hge s hs)
 
 /-- `D' = d²/R³ - 3 a d²/(2R⁴)` along the ray. -/
-lemma hasDerivAt_D (s : ℝ) :
-    HasDerivAt (fun s => D a d (R s))
-      (d ^ 2 / R s ^ 3 - 3 * a * d ^ 2 / (2 * R s ^ 4)) s := by
-  have hR := hr.R_pos s
-  have hQ := Q_pos hr.ha hr.hd0 hr.hd (hr.hge s)
-  have hsq := Real.hasDerivAt_sqrt hQ.ne'
-  have hc := hsq.comp s ((hasDerivAt_Q a d hR.ne').comp s (hr.hderiv s))
-  have hD := hr.D_pos' s
-  unfold D at hD ⊢
-  convert hc using 1
-  · funext s; rfl
-  · have hne : Real.sqrt (Q a d (R s)) ≠ 0 := hD.ne'
-    unfold D
-    field_simp
+lemma hasDerivAt_D {s : ℝ} (hs : 0 ≤ s) :
+    HasDerivAt (fun t => D a d (R t))
+      (d ^ 2 / R s ^ 3 - 3 * a * d ^ 2 / (2 * R s ^ 4)) s :=
+  hasDerivAt_D_at hr.ha hr.hd0 hr.hd (hr.hge s hs) (hr.hderiv s hs)
 
 /-- `eq:id1`: `f' = k g`. -/
-theorem hasDerivAt_f (s : ℝ) :
-    HasDerivAt (fun s => f a (R s)) (k a (R s) * g a d (R s)) s := by
-  have hR := hr.R_pos s
-  have h := ((hr.hderiv s).inv hR.ne').const_mul a
-  have e : (fun s => f a (R s)) = fun s => 1 - a * (R s)⁻¹ := by
-    funext s; unfold f; ring
-  rw [e]
-  convert (hasDerivAt_const s (1:ℝ)).sub h using 1
-  unfold k g; field_simp; ring
+theorem hasDerivAt_f {s : ℝ} (hs : 0 ≤ s) :
+    HasDerivAt (fun t => f a (R t)) (k a (R s) * g a d (R s)) s :=
+  hasDerivAt_f_at hr.ha (hr.hge s hs) (hr.hderiv s hs)
 
 /-- `eq:id1`: `g' = 1 - k d²/2`. -/
-theorem hasDerivAt_g (s : ℝ) :
-    HasDerivAt (fun s => g a d (R s)) (1 - k a (R s) * d ^ 2 / 2) s := by
-  have hR := hr.R_pos s
-  have h := (hr.hderiv s).mul (hr.hasDerivAt_D s)
-  unfold g
-  convert h using 1
-  have : D a d (R s) * D a d (R s) = Q a d (R s) := by
-    rw [← pow_two]; exact D_sq hr.ha hr.hd0 hr.hd (hr.hge s)
-  rw [this]; unfold Q f k; field_simp; ring
+theorem hasDerivAt_g {s : ℝ} (hs : 0 ≤ s) :
+    HasDerivAt (fun t => g a d (R t)) (1 - k a (R s) * d ^ 2 / 2) s :=
+  hasDerivAt_g_at hr.ha hr.hd0 hr.hd (hr.hge s hs) (hr.hderiv s hs)
 
 /-- `eq:id1`: `(1 - k d²/2)' = λ g`, i.e. `g'' = λ g`. -/
-theorem hasDerivAt_g' (s : ℝ) :
-    HasDerivAt (fun s => 1 - k a (R s) * d ^ 2 / 2) (lam a d (R s) * g a d (R s)) s := by
-  have hR := hr.R_pos s
-  have h := (((hr.hderiv s).pow 3).inv (pow_ne_zero 3 hR.ne')).const_mul (a * d ^ 2 / 2)
-  have e : (fun s => 1 - k a (R s) * d ^ 2 / 2) =
-      fun s => 1 - a * d ^ 2 / 2 * (R s ^ 3)⁻¹ := by
-    funext s; unfold k; ring
-  rw [e]
-  convert (hasDerivAt_const s (1:ℝ)).sub h using 1
-  unfold lam g; simp only [Pi.pow_apply]; field_simp; ring
+theorem hasDerivAt_g' {s : ℝ} (hs : 0 ≤ s) :
+    HasDerivAt (fun t => 1 - k a (R t) * d ^ 2 / 2) (lam a d (R s) * g a d (R s)) s :=
+  hasDerivAt_g'_at hr.ha (hr.hge s hs) (hr.hderiv s hs)
 
 /-- `k' = -3 a D/R⁴` along the ray. -/
-theorem hasDerivAt_k (s : ℝ) :
-    HasDerivAt (fun s => k a (R s)) (-3 * a * D a d (R s) / R s ^ 4) s := by
-  have hR := hr.R_pos s
-  have h := (((hr.hderiv s).pow 3).inv (pow_ne_zero 3 hR.ne')).const_mul a
-  have e : (fun s => k a (R s)) = fun s => a * (R s ^ 3)⁻¹ := by
-    funext s; unfold k; ring
-  rw [e]
-  convert h using 1
-  simp only [Pi.pow_apply]; field_simp; ring
+theorem hasDerivAt_k {s : ℝ} (hs : 0 ≤ s) :
+    HasDerivAt (fun t => k a (R t)) (-3 * a * D a d (R s) / R s ^ 4) s :=
+  hasDerivAt_k_at hr.ha (hr.hge s hs) (hr.hderiv s hs)
 
-theorem deriv_g_eq (s : ℝ) : _root_.deriv (fun s => g a d (R s)) s = 1 - k a (R s) * d ^ 2 / 2 :=
-  (hr.hasDerivAt_g s).deriv
+theorem deriv_g_eq {s : ℝ} (hs : 0 ≤ s) :
+    _root_.deriv (fun t => g a d (R t)) s = 1 - k a (R s) * d ^ 2 / 2 :=
+  (hr.hasDerivAt_g hs).deriv
 
-theorem deriv_f_eq (s : ℝ) : _root_.deriv (fun s => f a (R s)) s = k a (R s) * g a d (R s) :=
-  (hr.hasDerivAt_f s).deriv
+theorem deriv_f_eq {s : ℝ} (hs : 0 ≤ s) :
+    _root_.deriv (fun t => f a (R t)) s = k a (R s) * g a d (R s) :=
+  (hr.hasDerivAt_f hs).deriv
 
-/-- `eq:id1`: `g'' = λ g`. -/
-theorem deriv2_g (s : ℝ) :
-    _root_.deriv (_root_.deriv (fun s => g a d (R s))) s = lam a d (R s) * g a d (R s) := by
-  have : _root_.deriv (fun s => g a d (R s)) = fun s => 1 - k a (R s) * d ^ 2 / 2 :=
-    funext (fun s => hr.deriv_g_eq s)
-  rw [this]; exact (hr.hasDerivAt_g' s).deriv
+/-- `eq:id1`: `g'' = λ g` on `(0, ∞)`. -/
+theorem deriv2_g {s : ℝ} (hs : 0 < s) :
+    _root_.deriv (_root_.deriv (fun t => g a d (R t))) s = lam a d (R s) * g a d (R s) := by
+  have hev : _root_.deriv (fun t => g a d (R t)) =ᶠ[𝓝 s] fun t => 1 - k a (R t) * d ^ 2 / 2 := by
+    filter_upwards [Ioi_mem_nhds hs] with t ht
+    exact hr.deriv_g_eq ht.le
+  exact ((hr.hasDerivAt_g' hs.le).congr_of_eventuallyEq hev).deriv
 
 /-- `eq:id1`: `d² k' = -2 λ g`. -/
-theorem d_sq_deriv_k (s : ℝ) :
-    d ^ 2 * _root_.deriv (fun s => k a (R s)) s = -2 * lam a d (R s) * g a d (R s) := by
-  rw [(hr.hasDerivAt_k s).deriv]
-  have hR := hr.R_pos s
+theorem d_sq_deriv_k {s : ℝ} (hs : 0 ≤ s) :
+    d ^ 2 * _root_.deriv (fun t => k a (R t)) s = -2 * lam a d (R s) * g a d (R s) := by
+  rw [(hr.hasDerivAt_k hs).deriv]
+  have hR := hr.R_pos hs
   unfold lam g; field_simp
 
 /-- `f'' = (k g)' = k' g + k g'`. -/
-theorem hasDerivAt_f' (s : ℝ) :
-    HasDerivAt (fun s => k a (R s) * g a d (R s))
+theorem hasDerivAt_f' {s : ℝ} (hs : 0 ≤ s) :
+    HasDerivAt (fun t => k a (R t) * g a d (R t))
       (-3 * a * D a d (R s) / R s ^ 4 * g a d (R s) +
         k a (R s) * (1 - k a (R s) * d ^ 2 / 2)) s :=
-  (hr.hasDerivAt_k s).mul (hr.hasDerivAt_g s)
+  (hr.hasDerivAt_k hs).mul (hr.hasDerivAt_g hs)
 
 /-- The algebraic core of `eq:id2`: `(k' g + k g')/2 + (3/4) d² k² = U`. -/
-theorem fpp_eq (s : ℝ) :
+theorem fpp_eq {s : ℝ} (hs : 0 ≤ s) :
     (-3 * a * D a d (R s) / R s ^ 4 * g a d (R s) + k a (R s) * (1 - k a (R s) * d ^ 2 / 2)) / 2 +
-      3 / 4 * d ^ 2 * k a (R s) ^ 2 = U a d (R s) := by
-  have hR := hr.R_pos s
-  have hD : D a d (R s) * D a d (R s) = Q a d (R s) := by
-    rw [← pow_two]; exact D_sq hr.ha hr.hd0 hr.hd (hr.hge s)
-  unfold U g lam
-  have e : -3 * a * D a d (R s) / R s ^ 4 * (R s * D a d (R s)) =
-      -3 * a * (D a d (R s) * D a d (R s)) / R s ^ 3 := by
-    field_simp
-  rw [e, hD]
-  unfold Q f k; field_simp; ring
+      3 / 4 * d ^ 2 * k a (R s) ^ 2 = U a d (R s) :=
+  fpp_eq_at hr.ha hr.hd0 hr.hd (hr.hge s hs)
 
 /-- `f'' = 2U - (3/2) d² k²` along the ray. -/
-theorem hasDerivAt_f'_U (s : ℝ) :
-    HasDerivAt (fun s => k a (R s) * g a d (R s))
-      (2 * U a d (R s) - 3 / 2 * d ^ 2 * k a (R s) ^ 2) s := by
-  convert hr.hasDerivAt_f' s using 1
-  linarith [hr.fpp_eq s]
+theorem hasDerivAt_f'_U {s : ℝ} (hs : 0 ≤ s) :
+    HasDerivAt (fun t => k a (R t) * g a d (R t))
+      (2 * U a d (R s) - 3 / 2 * d ^ 2 * k a (R s) ^ 2) s :=
+  hasDerivAt_f'_U_at hr.ha hr.hd0 hr.hd (hr.hge s hs) (hr.hderiv s hs)
 
-/-- `eq:id2`: `f''/2 + (3/4) d² k² = U = f λ - k g'`. -/
-theorem deriv2_f (s : ℝ) :
-    _root_.deriv (_root_.deriv (fun s => f a (R s))) s / 2 + 3 / 4 * d ^ 2 * k a (R s) ^ 2 =
+/-- `eq:id2`: `f''/2 + (3/4) d² k² = U = f λ - k g'` on `(0, ∞)`. -/
+theorem deriv2_f {s : ℝ} (hs : 0 < s) :
+    _root_.deriv (_root_.deriv (fun t => f a (R t))) s / 2 + 3 / 4 * d ^ 2 * k a (R s) ^ 2 =
       U a d (R s) := by
-  have : _root_.deriv (fun s => f a (R s)) = fun s => k a (R s) * g a d (R s) :=
-    funext (fun s => hr.deriv_f_eq s)
-  rw [this, (hr.hasDerivAt_f' s).deriv]
-  have hR := hr.R_pos s
-  have hD : D a d (R s) * D a d (R s) = Q a d (R s) := by
-    rw [← pow_two]; exact D_sq hr.ha hr.hd0 hr.hd (hr.hge s)
-  unfold U g lam
-  have e : -3 * a * D a d (R s) / R s ^ 4 * (R s * D a d (R s)) =
-      -3 * a * (D a d (R s) * D a d (R s)) / R s ^ 3 := by
-    field_simp
-  rw [e, hD]
-  unfold Q f k; field_simp; ring
+  have hev : _root_.deriv (fun t => f a (R t)) =ᶠ[𝓝 s] fun t => k a (R t) * g a d (R t) := by
+    filter_upwards [Ioi_mem_nhds hs] with t ht
+    exact hr.deriv_f_eq ht.le
+  rw [((hr.hasDerivAt_f' hs.le).congr_of_eventuallyEq hev).deriv]
+  exact hr.fpp_eq hs.le
 
-/-- The ray is strictly increasing, hence `R(s) > a` for `s > 0` when `R 0 = a`. -/
-theorem strictMono : StrictMono R :=
-  strictMono_of_hasDerivAt_pos (fun s => hr.hderiv s) (fun s => hr.D_pos' s)
+/-- The ray is strictly increasing on `[0, ∞)`, hence `R(s) > a` for `s > 0` when `R 0 = a`. -/
+theorem strictMono : StrictMonoOn R (Ici 0) := by
+  apply strictMonoOn_of_deriv_pos (convex_Ici (0 : ℝ))
+  · exact fun s hs => (hr.hderiv s hs).continuousAt.continuousWithinAt
+  · intro s hs
+    rw [interior_Ici] at hs
+    rw [(hr.hderiv s hs.le).deriv]
+    exact hr.D_pos' hs.le
 
 end IsRay
 
@@ -551,17 +598,19 @@ lemma continuousOn_lDens' : ContinuousOn (lDens a d) (Ioi 0) := fun R hR => by
       ((continuousAt_D a d hR0).pow 3)) hne
   exact hc.continuousWithinAt
 
-lemma hasDerivAt_primitive {φ : ℝ → ℝ} (hφ : ContinuousOn φ (Ioi 0)) {R : ℝ} (hR : a ≤ R) :
+lemma hasDerivAt_primitive_pos {φ : ℝ → ℝ} (hφ : ContinuousOn φ (Ioi 0)) {R : ℝ} (hR : 0 < R) :
     HasDerivAt (fun R => ∫ t in a..R, φ t) (φ R) R := by
-  have hR0 : 0 < R := lt_of_lt_of_le h.ha hR
   apply intervalIntegral.integral_hasDerivAt_right
   · apply ContinuousOn.intervalIntegrable
     apply hφ.mono
     intro t ht
-    rw [uIcc_of_le hR] at ht
-    exact lt_of_lt_of_le h.ha ht.1
-  · exact hφ.stronglyMeasurableAtFilter isOpen_Ioi R hR0
-  · exact hφ.continuousAt (isOpen_Ioi.mem_nhds hR0)
+    exact lt_of_lt_of_le (lt_min h.ha hR) ht.1
+  · exact hφ.stronglyMeasurableAtFilter isOpen_Ioi R hR
+  · exact hφ.continuousAt (isOpen_Ioi.mem_nhds hR)
+
+lemma hasDerivAt_primitive {φ : ℝ → ℝ} (hφ : ContinuousOn φ (Ioi 0)) {R : ℝ} (hR : a ≤ R) :
+    HasDerivAt (fun R => ∫ t in a..R, φ t) (φ R) R :=
+  h.hasDerivAt_primitive_pos hφ (lt_of_lt_of_le h.ha hR)
 
 lemma continuousOn_primitive {φ : ℝ → ℝ} (hφ : ContinuousOn φ (Ioi 0)) :
     ContinuousOn (fun R => ∫ t in a..R, φ t) (Ici a) := fun _R hR =>
@@ -1102,6 +1151,105 @@ theorem momentK_unbounded (B : ℝ) (hΔ : Δc a d ≤ min (1 / 1000) (Real.exp 
   linarith
 
 end Subcrit
+
+/-- **Existence of strictly subcritical comparison rays (`eq:ray`).** For every `a > 0` and
+`0 ≤ d < d_c(a)`, inverting the strictly increasing travel-time integral
+`s(R) = ∫_a^R dR/D(R)` on `(a/2, ∞)` produces a global ray `R : ℝ → ℝ` with `R 0 = a`,
+`R s ≥ a` on `[0, ∞)`, `R s > a` on `(0, ∞)`, `R' = D(R)` (two-sided) on `[0, ∞)`, and
+`R(s) → ∞` as `s → ∞`. -/
+theorem comparison_ray_exists {a d : ℝ} (ha : 0 < a) (hd0 : 0 ≤ d) (hd : d < dc a) :
+    ∃ R : ℝ → ℝ, R 0 = a ∧ (∀ s, 0 ≤ s → a ≤ R s) ∧ (∀ s, 0 < s → a < R s) ∧
+      (∀ s, 0 ≤ s → HasDerivAt R (D a d (R s)) s) ∧ Tendsto R atTop atTop := by
+  have h : Subcrit a d := ⟨ha, hd0, hd⟩
+  have ha2 : 0 < a / 2 := half_pos ha
+  have hlt_a : a / 2 < a := half_lt_self ha
+  have hφ_deriv : ∀ R, 0 < R → HasDerivAt (travel a d) (1 / D a d R) R :=
+    fun _ hR => h.hasDerivAt_primitive_pos h.continuousOn_invD' hR
+  have hφ_cont : ContinuousOn (travel a d) (Ici (a / 2)) :=
+    fun _ hR => (hφ_deriv _ (lt_of_lt_of_le ha2 hR)).continuousAt.continuousWithinAt
+  have hφ_mono : StrictMonoOn (travel a d) (Ici (a / 2)) := by
+    apply strictMonoOn_of_deriv_pos (convex_Ici (a / 2)) hφ_cont
+    intro R hR
+    rw [interior_Ici] at hR
+    have hR0 : 0 < R := lt_trans ha2 hR
+    rw [(hφ_deriv R hR0).deriv]
+    exact one_div_pos.2 (h.D_pos_all hR0)
+  have hφ_top : Tendsto (travel a d) atTop atTop := by
+    have hlin : Tendsto (fun R : ℝ => R - a) atTop atTop := by
+      simpa [sub_eq_add_neg] using tendsto_atTop_add_const_right atTop (-a) tendsto_id
+    refine tendsto_atTop_mono' atTop ?_ hlin
+    filter_upwards [eventually_ge_atTop a] with R hR
+    have hle : ∫ _t in a..R, (1 : ℝ) ≤ travel a d R :=
+      intervalIntegral.integral_mono_on hR intervalIntegrable_const
+        (h.intervalIntegrable_of h.continuousOn_invD' le_rfl hR)
+        (fun _ ht => h.invD_ge_one ht.1)
+    simpa using hle
+  have himg : travel a d '' Ioi (a / 2) = Ioi (travel a d (a / 2)) :=
+    ContinuousOn.image_Ioi_of_strictMonoOn hφ_cont hφ_mono hφ_top
+  set s₀ := travel a d (a / 2)
+  have hφa : travel a d a = 0 := by unfold travel; simp
+  have hs₀ : s₀ < 0 := by
+    have := hφ_mono (le_refl (a / 2)) hlt_a.le hlt_a
+    rwa [hφa] at this
+  set R : ℝ → ℝ := Function.invFunOn (travel a d) (Ioi (a / 2))
+  have hφ_mono_Ioi : StrictMonoOn (travel a d) (Ioi (a / 2)) := hφ_mono.mono Ioi_subset_Ici_self
+  have hleft : LeftInvOn R (travel a d) (Ioi (a / 2)) := hφ_mono_Ioi.injOn.leftInvOn_invFunOn
+  have hRs : ∀ s ∈ Ioi s₀, R s ∈ Ioi (a / 2) ∧ travel a d (R s) = s := by
+    intro s hs
+    rw [← himg] at hs
+    rcases hs with ⟨x, hx, rfl⟩
+    exact Function.invFunOn_pos ⟨x, hx, rfl⟩
+  have hR0 : R 0 = a := by
+    have ha_mem : a ∈ Ioi (a / 2) := hlt_a
+    simpa [hφa] using hleft ha_mem
+  have hR_mono : StrictMonoOn R (Ioi s₀) := by
+    intro s₁ hs₁ s₂ hs₂ h12
+    by_contra hnot
+    have hge' : R s₂ ≤ R s₁ := le_of_not_gt hnot
+    have hle' := hφ_mono_Ioi.monotoneOn (hRs s₂ hs₂).1 (hRs s₁ hs₁).1 hge'
+    rw [(hRs s₂ hs₂).2, (hRs s₁ hs₁).2] at hle'
+    exact not_lt_of_ge hle' h12
+  refine ⟨R, hR0, ?_, ?_, ?_, ?_⟩
+  · intro s hs
+    have h0mem : (0 : ℝ) ∈ Ioi s₀ := hs₀
+    have hsmem : s ∈ Ioi s₀ := lt_of_lt_of_le hs₀ hs
+    rw [← hR0]
+    exact hR_mono.monotoneOn h0mem hsmem hs
+  · intro s hs
+    have h0mem : (0 : ℝ) ∈ Ioi s₀ := hs₀
+    have hsmem : s ∈ Ioi s₀ := lt_trans hs₀ hs
+    rw [← hR0]
+    exact hR_mono h0mem hsmem hs
+  · intro s hs
+    have hsmem : s ∈ Ioi s₀ := lt_of_lt_of_le hs₀ hs
+    have hRs_mem : R s ∈ Ioi (a / 2) := (hRs s hsmem).1
+    have hRs_pos : 0 < R s := lt_trans ha2 hRs_mem
+    have hR_cont : ContinuousAt R s := by
+      apply hR_mono.continuousAt_of_image_mem_nhds (Ioi_mem_nhds hsmem)
+      refine mem_of_superset (Ioi_mem_nhds hRs_mem) ?_
+      intro x hx
+      refine ⟨travel a d x, ?_, hleft hx⟩
+      rw [← himg]
+      exact mem_image_of_mem (travel a d) hx
+    have hD_pos : 0 < D a d (R s) := h.D_pos_all hRs_pos
+    have hinv_ne : (1 / D a d (R s)) ≠ 0 := one_div_ne_zero hD_pos.ne'
+    have hev : ∀ᶠ y in 𝓝 s, travel a d (R y) = y := by
+      filter_upwards [Ioi_mem_nhds hsmem] with y hy
+      exact (hRs y hy).2
+    have hd_inv := HasDerivAt.of_local_left_inverse hR_cont (hφ_deriv (R s) hRs_pos) hinv_ne hev
+    simpa using hd_inv
+  · rw [tendsto_atTop_atTop]
+    intro b
+    set M := max a b
+    have hM : M ∈ Ioi (a / 2) := lt_of_lt_of_le hlt_a (le_max_left a b)
+    refine ⟨max 0 (travel a d M), fun s hs => ?_⟩
+    have hs0_ge : 0 ≤ s := le_trans (le_max_left 0 _) hs
+    have hsmem : s ∈ Ioi s₀ := lt_of_lt_of_le hs₀ hs0_ge
+    have hφM : travel a d M ≤ travel a d (R s) := by
+      rw [(hRs s hsmem).2]
+      exact le_trans (le_max_right 0 _) hs
+    have hMR : M ≤ R s := (hφ_mono_Ioi.le_iff_le hM (hRs s hsmem).1).1 hφM
+    exact le_trans (le_max_right a b) hMR
 
 /-- Zero impact gives zero delay: `c(a,0) = a`. -/
 theorem intercept_zero (a : ℝ) : intercept a 0 = a := by

@@ -279,7 +279,9 @@ theorem area_avg (ε : ℝ) : avg (fun x => (1 + ε * x) ^ 4) = 1 + 2 * ε ^ 2 +
       ((hasDerivAt_pow 3 x).const_mul (2 * ε ^ 2))).add
       ((hasDerivAt_pow 4 x).const_mul (ε ^ 3))).add
       (((hasDerivAt_pow 5 x).const_mul (ε ^ 4)).div_const 5))
-    convert hh using 1 <;> (try funext y) <;> (try simp) <;> (try ring)
+    convert hh using 1
+    · funext y; simp
+    · simp; ring
   rw [intervalIntegral.integral_eq_sub_of_hasDerivAt hd
     ((by fun_prop : Continuous fun x : ℝ => (1 + ε * x) ^ 4).intervalIntegrable _ _)]
   ring
@@ -292,7 +294,9 @@ theorem energy_avg (ε : ℝ) : avg (fun x => 1 + 2 * ε ^ 2 - 3 * ε ^ 2 * x ^ 
     intro x _
     have hh := ((hasDerivAt_id x).const_mul (1 + 2 * ε ^ 2)).sub
       ((hasDerivAt_pow 3 x).const_mul (ε ^ 2))
-    convert hh using 1 <;> (try funext y) <;> (try simp) <;> (try ring)
+    convert hh using 1
+    · funext y; simp
+    · simp; ring
   rw [intervalIntegral.integral_eq_sub_of_hasDerivAt hd
     ((by fun_prop : Continuous fun x : ℝ => 1 + 2 * ε ^ 2 - 3 * ε ^ 2 * x ^ 2).intervalIntegrable
       _ _)]
@@ -363,7 +367,9 @@ theorem Wcorr_ge {ε T : ℝ} (hT : 0 < T) (hε : |ε| ≤ 1 / 2) :
       by
       intro x _
       have hh := ((hasDerivAt_id x).sub ((hasDerivAt_pow 3 x).div_const 3)).const_mul c
-      convert hh using 1 <;> (try funext y) <;> (try simp) <;> (try ring)
+      convert hh using 1
+      · funext y; simp
+      · simp
     rw [intervalIntegral.integral_eq_sub_of_hasDerivAt hd
       ((by fun_prop : Continuous fun x : ℝ => c * (1 - x ^ 2)).intervalIntegrable _ _)]
     ring
@@ -420,7 +426,7 @@ theorem tau_one_third_sharp :
         nlinarith [hA2]
       have hsum : 2 ≤ 1 + ε ^ 2 + aCirc ε := by nlinarith [sq_nonneg ε]
       by_contra hneg
-      push_neg at hneg
+      push Not at hneg
       have : 2 / 5 * ε ^ 4 * 2 < (1 + ε ^ 2 - aCirc ε) * (1 + ε ^ 2 + aCirc ε) := by
         have h4 : 0 ≤ 2 / 5 * ε ^ 4 := by positivity
         calc 2 / 5 * ε ^ 4 * 2 ≤ 2 / 5 * ε ^ 4 * (1 + ε ^ 2 + aCirc ε) :=

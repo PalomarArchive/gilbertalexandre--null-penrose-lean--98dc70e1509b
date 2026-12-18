@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Judge Solution against Challenge the way Palomar does: with the `lake
-# comparator` that ships in this project's own toolchain, replaying the proof
-# through Lean's kernel and the toolchain's bundled independent kernels
-# (NanoDa and con-ron). Nothing is built from a pin; everything that judges
-# comes from `lean-toolchain`, which Palomar requires to be v4.35.0-rc2 or
-# later.
+# Local Linux `bwrap` Comparator check: runs the `lake comparator` from this
+# project's `lean-toolchain` and replays the exported proof through Lean's
+# kernel plus the toolchain's bundled `nanoda_bin` and `con-ron` checkers
+# (requiring a local minimum toolchain of `v4.35.0-rc2` so those binaries are
+# bundled). Palomar's live verification separately controls allowed toolchains
+# (`toolchains.json`), pinned checker releases, and `con-leche` fallback.
 repository_root=$(cd "$(dirname "$0")/.." && pwd)
 cd "$repository_root"
 
@@ -22,14 +22,16 @@ prefix=$(lean --print-prefix)
 for tool in lake leanexport leanchecker nanoda_bin con-ron; do
   if [ ! -x "$prefix/bin/$tool" ]; then
     echo "error: toolchain $toolchain does not bundle $tool" >&2
-    echo "Palomar requires leanprover/lean4:v4.35.0-rc2 or later" >&2
+    echo "this local check requires leanprover/lean4:v4.35.0-rc2 or later" >&2
     exit 1
   fi
 done
 
 # Palomar ignores `enable_nanoda` and rejects `external_kernels` in a submitted
-# comparator.json: it registers the toolchain's bundled kernels itself. This
-# generated copy does the same, so the local check judges as the registry does.
+# comparator.json, running its own pinned checker configuration (`con-ron` with
+# `con-leche` fallback and advisory `NanoDa`). For this local Linux `bwrap`
+# check we generate a temporary config invoking the toolchain's bundled
+# `nanoda_bin` and `con-ron`.
 config=$(mktemp "${TMPDIR:-/tmp}/palomar-comparator.XXXXXX")
 trap 'rm -f "$config"' EXIT
 python3 - comparator.json "$config" "$prefix" <<'PY'
