@@ -140,6 +140,108 @@ def Δmin (ubar ME κ : ℝ) : ℝ :=
 lemma Δmin_pos (ubar ME κ : ℝ) : 0 < Δmin ubar ME κ :=
   lt_min (by norm_num) (Real.exp_pos _)
 
+/-! ## Half the sky and the lower bound on `P_* = ⟨1/L⟩`
+
+These only use `⟨c⟩ = ū` and subcriticality, not the remaining fields of `FitData`. -/
+
+/-- On a direction with delay ratio below two the impact is uniformly subcritical:
+`Δ_c > e^{-6}`. -/
+lemma good_Δ_of {a d : ℝ} (h : Subcrit a d) (hω : (a - intercept a d) / a < 2) :
+    Real.exp (-6) < Δc a d := by
+  have h1 := h.delay_ratio_log
+  have hΔ := h.Δpos
+  have hlog : Real.log (1 / Δc a d) < 6 := by linarith
+  rw [one_div, Real.log_inv] at hlog
+  have : -6 < Real.log (Δc a d) := by linarith
+  calc Real.exp (-6) < Real.exp (Real.log (Δc a d)) := Real.exp_lt_exp.2 this
+    _ = Δc a d := Real.exp_log hΔ
+
+/-- On a direction with delay ratio below two, `1/L ≥ e^{-9} a`. -/
+lemma good_invL_of {a d : ℝ} (h : Subcrit a d) (hω : (a - intercept a d) / a < 2) :
+    Real.exp (-9) * a ≤ 1 / Lker a d := by
+  have ha := h.ha
+  have hΔ := good_Δ_of h hω
+  have hL := h.Lker_le
+  have hLp := h.Lker_pos
+  have hs : Real.exp (-3) < Real.sqrt (Δc a d) := by
+    rw [show Real.exp (-3) = Real.sqrt (Real.exp (-6)) by
+      rw [show (-6:ℝ) = (-3) + (-3) by norm_num, Real.exp_add,
+        Real.sqrt_mul_self (Real.exp_pos _).le]]
+    exact Real.sqrt_lt_sqrt (Real.exp_pos _).le hΔ
+  have hs3 : Real.exp (-9) < Real.sqrt (Δc a d) ^ 3 := by
+    have : Real.exp (-9) = Real.exp (-3) ^ 3 := by
+      rw [← Real.exp_nat_mul]; norm_num
+    rw [this]; exact pow_lt_pow_left₀ hs (Real.exp_pos _).le (by norm_num)
+  have hL' : Lker a d ≤ 1 / (Real.exp (-9) * a) :=
+    le_trans hL (one_div_le_one_div_of_le (by positivity)
+      (mul_le_mul_of_nonneg_right hs3.le ha.le))
+  rw [le_div_iff₀ hLp]
+  rw [le_div_iff₀ (by positivity)] at hL'
+  linarith
+
+section SkyFit
+
+variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P] {a ubar : ℝ}
+  {d : Ω → ℝ}
+
+/-- The delay ratio `(a-c)/a` has sky mean `1 - ū/a`. -/
+lemma delay_mean_of_fit (ha : 0 < a) (int_c : Integrable (fun ω => intercept a (d ω)) P)
+    (fit : ∫ ω, intercept a (d ω) ∂P = ubar) :
+    ∫ ω, (a - intercept a (d ω)) / a ∂P = 1 - ubar / a := by
+  rw [integral_div, integral_sub (integrable_const _) int_c, fit]
+  simp; field_simp
+
+/-- Markov on the sky: the directions with delay ratio below two carry at least half the
+mass. -/
+theorem half_sky_of_fit (sub : ∀ ω, Subcrit a (d ω)) (hu : 0 < ubar)
+    (meas_c : Measurable fun ω => intercept a (d ω))
+    (int_c : Integrable (fun ω => intercept a (d ω)) P)
+    (fit : ∫ ω, intercept a (d ω) ∂P = ubar) :
+    1 / 2 ≤ P.real {ω | (a - intercept a (d ω)) / a < 2} := by
+  obtain ⟨ω₀⟩ := nonempty_of_isProbabilityMeasure P
+  have ha := (sub ω₀).ha
+  set φ := fun ω => (a - intercept a (d ω)) / a
+  have hφ0 : 0 ≤ᵐ[P] φ := Eventually.of_forall (fun ω => by
+    have := (sub ω).intercept_le
+    exact div_nonneg (by linarith) ha.le)
+  have hφi : Integrable φ P := ((integrable_const _).sub int_c).div_const _
+  have hmark := mul_meas_ge_le_integral_of_nonneg hφ0 hφi 2
+  have hmean : ∫ ω, φ ω ∂P ≤ 1 := by
+    rw [delay_mean_of_fit ha int_c fit]; have : 0 < ubar / a := by positivity
+    linarith
+  have hmeas : MeasurableSet {ω | 2 ≤ φ ω} :=
+    measurableSet_le measurable_const ((meas_c.const_sub _).div_const _)
+  have hcompl : {ω | φ ω < 2} = {ω | 2 ≤ φ ω}ᶜ := by
+    ext ω; simp [not_le]
+  rw [hcompl, probReal_compl_eq_one_sub hmeas]
+  linarith
+
+/-- `P_* = ⟨1/L⟩ ≥ e^{-9} a / 2`, from `⟨c⟩ = ū` alone. -/
+theorem pstar_ge_of_fit (sub : ∀ ω, Subcrit a (d ω)) (hu : 0 < ubar)
+    (meas_c : Measurable fun ω => intercept a (d ω))
+    (int_c : Integrable (fun ω => intercept a (d ω)) P)
+    (int_invL : Integrable (fun ω => 1 / Lker a (d ω)) P)
+    (fit : ∫ ω, intercept a (d ω) ∂P = ubar) :
+    Real.exp (-9) * a / 2 ≤ ∫ ω, 1 / Lker a (d ω) ∂P := by
+  obtain ⟨ω₀⟩ := nonempty_of_isProbabilityMeasure P
+  have ha := (sub ω₀).ha
+  set G := {ω | (a - intercept a (d ω)) / a < 2}
+  have hGm : MeasurableSet G :=
+    measurableSet_lt ((meas_c.const_sub _).div_const _) measurable_const
+  have hhalf := half_sky_of_fit sub hu meas_c int_c fit
+  have h1 : Real.exp (-9) * a * P.real G ≤ ∫ ω in G, 1 / Lker a (d ω) ∂P :=
+    setIntegral_ge_of_const_le_real hGm (measure_ne_top _ _)
+      (fun ω hω => good_invL_of (sub ω) hω) int_invL.integrableOn
+  have h2 : ∫ ω in G, 1 / Lker a (d ω) ∂P ≤ ∫ ω, 1 / Lker a (d ω) ∂P :=
+    setIntegral_le_integral int_invL (Eventually.of_forall (fun ω => by
+      have := (sub ω).Lker_pos; positivity))
+  have h3 : Real.exp (-9) * a / 2 ≤ Real.exp (-9) * a * P.real G := by
+    have : 0 < Real.exp (-9) * a := by positivity
+    nlinarith
+  linarith
+
+end SkyFit
+
 namespace FitData
 
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P]
@@ -156,84 +258,29 @@ theorem ubar_le_a : X.ubar ≤ X.a := by
   simpa using this
 
 /-- The delay ratio `(a-c)/a` has sky mean `1 - ū/a ≤ 1`. -/
-lemma delay_mean : ∫ ω, (X.a - intercept X.a (X.d ω)) / X.a ∂P = 1 - X.ubar / X.a := by
-  have ha := X.ha
-  rw [integral_div, integral_sub (integrable_const _) X.int_c, X.fit]
-  simp; field_simp
+lemma delay_mean : ∫ ω, (X.a - intercept X.a (X.d ω)) / X.a ∂P = 1 - X.ubar / X.a :=
+  delay_mean_of_fit X.ha X.int_c X.fit
 
 /-- Markov on the sky: the directions with delay ratio below two carry at least half the
 mass. -/
-theorem half_sky : 1 / 2 ≤ P.real {ω | (X.a - intercept X.a (X.d ω)) / X.a < 2} := by
-  have ha := X.ha
-  set φ := fun ω => (X.a - intercept X.a (X.d ω)) / X.a
-  have hφ0 : 0 ≤ᵐ[P] φ := Eventually.of_forall (fun ω => by
-    have := (X.sub ω).intercept_le
-    exact div_nonneg (by linarith) ha.le)
-  have hφi : Integrable φ P := ((integrable_const _).sub X.int_c).div_const _
-  have hmark := mul_meas_ge_le_integral_of_nonneg hφ0 hφi 2
-  have hmean : ∫ ω, φ ω ∂P ≤ 1 := by
-    rw [X.delay_mean]; have := X.hu; have : 0 < X.ubar / X.a := by positivity
-    linarith
-  have hmeas : MeasurableSet {ω | 2 ≤ φ ω} :=
-    measurableSet_le measurable_const ((X.meas_c.const_sub _).div_const _)
-  have hcompl : {ω | φ ω < 2} = {ω | 2 ≤ φ ω}ᶜ := by
-    ext ω; simp [not_le]
-  rw [hcompl, probReal_compl_eq_one_sub hmeas]
-  linarith
+theorem half_sky : 1 / 2 ≤ P.real {ω | (X.a - intercept X.a (X.d ω)) / X.a < 2} :=
+  half_sky_of_fit X.sub X.hu X.meas_c X.int_c X.fit
 
 omit [IsProbabilityMeasure P] in
 /-- On the good half of the sky the impact is uniformly subcritical: `Δ_c > e^{-6}`. -/
 lemma good_Δ {ω : Ω} (hω : (X.a - intercept X.a (X.d ω)) / X.a < 2) :
-    Real.exp (-6) < Δc X.a (X.d ω) := by
-  have h1 := (X.sub ω).delay_ratio_log
-  have hΔ := (X.sub ω).Δpos
-  have hlog : Real.log (1 / Δc X.a (X.d ω)) < 6 := by linarith
-  rw [one_div, Real.log_inv] at hlog
-  have : -6 < Real.log (Δc X.a (X.d ω)) := by linarith
-  calc Real.exp (-6) < Real.exp (Real.log (Δc X.a (X.d ω))) := Real.exp_lt_exp.2 this
-    _ = Δc X.a (X.d ω) := Real.exp_log hΔ
+    Real.exp (-6) < Δc X.a (X.d ω) :=
+  good_Δ_of (X.sub ω) hω
 
 omit [IsProbabilityMeasure P] in
 /-- On the good half of the sky `1/L ≥ e^{-9} a`. -/
 lemma good_invL {ω : Ω} (hω : (X.a - intercept X.a (X.d ω)) / X.a < 2) :
-    Real.exp (-9) * X.a ≤ 1 / Lker X.a (X.d ω) := by
-  have ha := X.ha
-  have hΔ := X.good_Δ hω
-  have hL := (X.sub ω).Lker_le
-  have hLp := (X.sub ω).Lker_pos
-  have hs : Real.exp (-3) < Real.sqrt (Δc X.a (X.d ω)) := by
-    rw [show Real.exp (-3) = Real.sqrt (Real.exp (-6)) by
-      rw [show (-6:ℝ) = (-3) + (-3) by norm_num, Real.exp_add,
-        Real.sqrt_mul_self (Real.exp_pos _).le]]
-    exact Real.sqrt_lt_sqrt (Real.exp_pos _).le hΔ
-  have hs3 : Real.exp (-9) < Real.sqrt (Δc X.a (X.d ω)) ^ 3 := by
-    have : Real.exp (-9) = Real.exp (-3) ^ 3 := by
-      rw [← Real.exp_nat_mul]; norm_num
-    rw [this]; exact pow_lt_pow_left₀ hs (Real.exp_pos _).le (by norm_num)
-  have hL' : Lker X.a (X.d ω) ≤ 1 / (Real.exp (-9) * X.a) :=
-    le_trans hL (one_div_le_one_div_of_le (by positivity)
-      (mul_le_mul_of_nonneg_right hs3.le ha.le))
-  rw [le_div_iff₀ hLp]
-  rw [le_div_iff₀ (by positivity)] at hL'
-  linarith
+    Real.exp (-9) * X.a ≤ 1 / Lker X.a (X.d ω) :=
+  good_invL_of (X.sub ω) hω
 
 /-- `P_* = ⟨1/L⟩ ≥ e^{-9} a / 2`. -/
-theorem Pstar_ge : Real.exp (-9) * X.a / 2 ≤ ∫ ω, 1 / Lker X.a (X.d ω) ∂P := by
-  have ha := X.ha
-  set G := {ω | (X.a - intercept X.a (X.d ω)) / X.a < 2}
-  have hGm : MeasurableSet G :=
-    measurableSet_lt ((X.meas_c.const_sub _).div_const _) measurable_const
-  have hhalf := X.half_sky
-  have h1 : Real.exp (-9) * X.a * P.real G ≤ ∫ ω in G, 1 / Lker X.a (X.d ω) ∂P :=
-    setIntegral_ge_of_const_le_real hGm (measure_ne_top _ _) (fun ω hω => X.good_invL hω)
-      X.int_invL.integrableOn
-  have h2 : ∫ ω in G, 1 / Lker X.a (X.d ω) ∂P ≤ ∫ ω, 1 / Lker X.a (X.d ω) ∂P :=
-    setIntegral_le_integral X.int_invL (Eventually.of_forall (fun ω => by
-      have := (X.sub ω).Lker_pos; positivity))
-  have h3 : Real.exp (-9) * X.a / 2 ≤ Real.exp (-9) * X.a * P.real G := by
-    have : 0 < Real.exp (-9) * X.a := by positivity
-    nlinarith
-  linarith
+theorem Pstar_ge : Real.exp (-9) * X.a / 2 ≤ ∫ ω, 1 / Lker X.a (X.d ω) ∂P :=
+  pstar_ge_of_fit X.sub X.hu X.meas_c X.int_c X.int_invL X.fit
 
 /-- `|ζ| ≤ 1 + κ/P_* ≤ 1 + 2e⁹κ/ū`. -/
 theorem zeta_le : ‖X.ζ‖ ≤ Zbound X.ubar X.κ := by

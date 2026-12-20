@@ -1,126 +1,147 @@
 # NullPenrose
 
-Lean 4 (`v4.36.0`) / Mathlib formalization accompanying the preprint
-*A Penrose inequality on a single null hypersurface* by Gilbert Alexandre
-([doi:10.5281/zenodo.25190377](https://doi.org/10.5281/zenodo.25190377);
-[Hexagon 2612.03266](https://hexagonmath.org/abs/2612.03266)),
-packaged for the [Palomar Registry](https://palomar-registry.org/). It supersedes the earlier
-companion archive `NullPenrose-lean4.zip` distributed with the Zenodo deposit.
+Lean 4 (`v4.36.0`) / Mathlib (`v4.36.0`) companion to *A Penrose inequality on a single null hypersurface* (manuscript `Null-Penrose.tex`, <https://doi.org/10.5281/zenodo.25190377>). From a fresh checkout:
 
-## Mathematical overview
+```sh
+lake exe cache get
+lake build --wfail NullPenrose Solution     # the library and the proofs of the selected statements
+lake build Challenge                        # the Mathlib-only statement file (proofs are `sorry`)
+lake comparator                             # checks Solution against Challenge (comparator.json)
+```
 
-The preprint bounds the area `4π a∘²` of a sphere with one nonnegative transverse null
-expansion by observations on a later sphere of the same expanding null hypersurface. In four
-spacetime dimensions with cosmological constant `-3ν ≤ 0`, the energy and momentum of the later
-sphere, computed from its metric, expansions and normal connection with the sharp coefficient
-`τ = 1/3`, have invariant mass at least `(a∘ + ν a∘³)/2` (Theorem 1). The proof compares each
-generator with a subcritical Schwarzschild null ray, transports a pair of axes along it, and
-proves a sum-of-squares identity (Theorem 8) after fitting the comparison on the whole sky.
+## The problem and the result
 
-This repository proves the finite-dimensional and one-variable core of that argument
-unconditionally, and assembles Theorems 8 and 1 conditionally on explicitly named analytic
-inputs. Every proof declaration depends only on `propext`, `Classical.choice` and `Quot.sound`;
-there is no `sorry` outside the deliberate statement placeholders of `Challenge.lean`, no
-`native_decide` and no custom axiom.
+The Penrose inequality asks that a marginally trapped sphere of area `4πa∘²` be seen from far away with mass `m ≥ a∘/2`. On spacelike data it is proved in the time-symmetric case by inverse mean curvature flow (Huisken–Ilmanen 2001) and by Bray's conformal flow (2001); general data are handled by reductions such as the Jang equation, and an asymptotically hyperboloidal reduction is due to Cha–Khuri–Sakovich (2016). On a null hypersurface the classical approach follows a foliation out to null infinity along which a quasi-local mass is monotone: Ludvigsen–Vickers (1983) and Bergqvist (1997) under geometric restrictions, Sauter's thesis (2008) for shear-free vacuum exteriors, Mars–Soria (2016) for distinguished geodesic foliations whose limiting metric need not be round, and Roesch (2021), whose mass uses a geometric flux that coincides, after normalization, with the `τ = 0` flux below. An unrefereed 2026 preprint cited by the manuscript proposes a Bondi–Penrose inequality from a complete spacelike exterior with Cha–Khuri–Sakovich asymptotics.
 
-## Repository map
+The manuscript needs no global foliation. It works on one expanding null cylinder between two spherical cuts `S₀` (area `4πa∘²`, nonnegative transverse expansion `p₀ ≥ 0`) and `S₁`, with arbitrary shear in between, a cosmological constant `-3ν ≤ 0` and matter subject only to the direction of the dominant energy condition along the generators. In every uniformization of `S₁` the observed energy–momentum `(𝓔, 𝐃) = ½⟨(1, 𝐧)R₁³(F_τ + ν)⟩` with flux `F_τ = K_q + θp/2 + div_q Z + τ|Z|²` satisfies, at `τ = 1/3` (Theorem 1),
 
-| Path | Content |
-|---|---|
-| `Challenge.lean` | The trusted statement surface: 18 advertised theorems, stated with Lean core and Mathlib only, each with a deliberate `sorry` placeholder |
-| `Solution.lean` | The same 18 statements, proved from `NullPenrose` by short bridge proofs |
-| `comparator.json` | Configuration for `lake comparator` |
-| `NullPenrose/` | The proof development (table below) |
-| `NullPenrose/AxiomAudit.lean` | 63 `#guard_msgs in #print axioms` checks; the build fails if any audited axiom set changes |
-| `formalization.yaml` | Palomar metadata (v0.4): scope, provenance, automation, fidelity and alignment |
-| `docbuild/` | Nested doc-gen4 project |
+```
+𝓔 ≥ √(|𝐃|² + m_ν(a∘)²),   m_ν(a∘) = (a∘ + ν a∘³)/2,
+```
+
+with rigidity exactly for the constrained fields of a radial Schwarzschild(–anti-de Sitter) null hypersurface, and `1/3` is the least coefficient for which this holds. Extensions give the Bondi inequality at null infinity (Theorems 14–15), the anti-de Sitter boundary bound (Theorem 16) and the Einstein–Maxwell threshold (Theorem 17, Proposition 18).
+
+The proof tests the three null constraints against Schwarzschild comparison rays of mass `a/2` whose impact parameters `b(ω)` vary independently over the sky (even when no family of orthogonal surfaces connects them). This produces the sum of squares of Theorem 8 (`thm:squares`),
+
+```
+2𝓔_* - a∘ = (a - a∘)²/(2a) + (a/2)|ζ|² + ⟨r_i² p₀ + 𝒞 + 𝒢 + |M⁻|²/L⟩,   𝒞, 𝒢 ≥ 0,
+```
+
+for every triple `(a, b, ζ)` solving the two fitting equations `eq:fit`: `⟨c⟩ = ⟨u⟩` and `M⁺ = ζ`. Here `c` and `L` are the intercept and capacity kernel of the comparison ray, `𝒯 = ∫_0^∞ 𝒦E` its kernel moment (trace part `𝒯⁺`), `H` the matrix of `∇b` in the frame adapted to `b`, and `M = LH + 𝒯 - Id` (for round generators `M⁺ = L(div b/2 + u - c + i curl b/2)`), `u` the radius inferred at `S₀` by continuing the last rate of increase backwards, `r_i` the initial radius, and `2𝓔_*` the energy of `eq:flat`, which differs from `2𝓔` by a cosmological term `≥ νa∘³` (`lem:balance`). The fit exists by a Leray–Schauder continuation (Theorem 12) whose a priori bounds come from the logarithmic photon-sphere delay of the comparison rays (Lemma 9) and a Bochner maximum principle on the sphere (Lemma 10), and whose seed has index one (Lemma 11).
+
+## The selected statements
+
+`Challenge.lean` (794 lines, imports only Mathlib) states eight theorems in namespace `NullPenrose.Challenge` over a small vocabulary, every symbol of which is defined in the file: the Schwarzschild kernels (`rayD`, `critGap`, `critLog`, `intercept`, `travel`, `lker`, `Lker`, `Kker`, `Tcof`), the frame of `𝕊² ⊂ ℝ³` with `divS`, `curlS`, `detS`, `divA`, `curlA`, `gradS`, the normalized sky measure `skyProb = sin θ dθ dφ/(4π)` on the closed rectangle `skyRect = [0, π] × [0, 2π]` and its image `sphProb` on the unit sphere `Sph` of `E3`, the spherical Green kernel `greenK` and the `ℓ = 1` field `greenB`, the data predicates `RoundFit`, `ShearedFit`, `RadialEMCone` with their energies, the sheared generator at nonzero impact (`shM`, `shPhi`, `shAp`, `shCur`), the Section 6 families (`six*`, and the rescaled cosmological family `cosR`, `cosK`, `cosp`, `cosDens`), and the Section 9 energy density `chDensity` with the ambient gradient `gradA`, spherical Laplacian `lapS` and tangential gradient `tgradA`. The vocabulary contains no proof terms: `sphProb` is a comap of a map along `Subtype.val`, and the comparison ray of `shAp` is `Function.invFunOn` of the travel time on `R > a/2`. `Solution.lean` repeats the vocabulary verbatim and proves each theorem from the library; `comparator.json` lists the eight theorems, permits only `propext`, `Quot.sound` and `Classical.choice`, and enables the `nanoda` kernel. Every improper or sky integral that a statement bounds or equates comes with its integrability: proved (or implied by an accompanying continuity statement, since `skyProb` is a probability measure carried by the compact rectangle), or an explicit hypothesis, as for the two Picone densities of item 2, the averaged quantities of Lemma 10 in item 3 and the four-vector densities in item 7. The derivatives (`fderiv`) in the statements are taken of fields that are assumed or proved differentiable (`C¹`, `C²` or `C^∞`), or of the explicit polynomial field `greenB`, and the divisions by `u`, `L`, `D` and `r` occur where the statement assumes or proves them positive; the Green kernel `greenK` is singular only on the diagonal, a null set for the integrals in which it appears.
+
+1. `comparison_rays_and_photon_sphere_delay` (Section 4.1, Lemma 9). For `0 ≤ d < d_c(a) = (3√3/2)a`: the photon sphere `R = 3a/2` maximizes `f/R²`; a global ray `R' = D(R)` leaves the horizon and escapes; `Δ_c, D, L > 0` and all kernel integrals converge; and the delay estimates hold with explicit constants and both directions: `(a/2)log(1/Δ_c) ≤ s(2a) ≤ 8aN_c`, `log(1/Δ_c)/2 ≤ 1 + (a - c)/a ≤ 20N_c`, `1/(2a) ≤ L ≤ 78/(aΔ_c)`, `1/L ≤ 43aΔ_c`, the uniform `eq:crit2` bounds `∫(k + K)/(LD) ≤ 1400`, `∫(k + K)s/(LD) ≤ 12000aN_c`, the logarithmic divergence `eq:crit3` for `Δ_c ≤ 1/1000`, and, for diagonal coframes `s Id + diag(e₁, e₂)` with a.e.-strongly measurable `|e_i| ≤ C_E`, integrability of the `𝒯⁺` integrand (so `Tcof` is a genuine Lebesgue integral) together with `|𝒯⁺ - 1|/L ≤ 1/L + 6000aN_c + 700C_E`. These estimates quantify the critical slowing of null geodesics near the Schwarzschild photon sphere uniformly up to the critical impact; they are what makes the fit global in the size of the data.
+2. `comparison_identity_at_nonzero_impact` (Sections 4.2–4.3). The kernel moment identity `eq:moment`, `∫H₀(E'' + Λ_bE) + H₀[E'](T) = (∫𝒦E - Id)/L + c Id - A_∞`, at every subcritical impact `|b| = d` for every one-break matrix path (`C²` before the break, `s Id + A_∞` after it), including the atom at the break and the convergence of both improper integrals; and the Picone factorization with ground state `h₀ = r√f` that turns the radial quadratic form into squares under focusing `r'' = -(σ² + j)r`. The Picone identity assumes, as two explicit `IntervalIntegrable` hypotheses, that the quadratic densities `lhs` and `bulk` are interval integrable (they are not implied by focusing and positivity). Neither part assumes `eq:parallel` or `eq:twist`.
+3. `sky_fit_apriori_and_degree_one` (Section 5). The sky identity behind `prop:green` (`⟨c - a - div b + L det ∇b⟩ = 0` for every subcritical `C²` tangent field, with integrability); the Bochner maximum principle, with the source bound required only at the maximum points of `|b|` (`|b| ≤ 3M_E`, and `b ≡ 0`, `a = ū` when the sources are round); Lemma 10 at a fixed point from the raw `eq:crit2` bound with the constants of Lemma 9 and no sky-constant moment bound (with a single `(mkm, err)` pair serving the maxima of `|b|`; per-maximum construction is used inside `Theorem12Unconditional`): `ū ≤ a ≤ A_* = max(3C_E, ū + 18C_E²/ū)`, `|ζ| ≤ Z_* = 1 + 6·10⁴e⁹ + 1400e⁹C_E/ū`, `|b| ≤ 3C_E` and `Δ_c ≥ δ_* = min(10⁻³, e^{-(3(1 + Z_*) + 128C_E/ū)})` in every direction, the constants depending only on `ū` and `C_E`; Lemma 11's seed (`𝒯₀⁺ = 1 + (ū - a)/(2a)`, `𝒮₀ = 0`) with the directional derivatives behind `D(Id - 𝓕₀)(ū, 0) = Id`: along the joint variation `(ū + εȧ, |εḋ|)` the derivatives of `c - ū` and `𝒮₀` are `ȧ` and `0`, while the vanishing derivatives of `𝒯₀⁺` and `L` are those in the impact alone at fixed `a = ū` (along the joint variation they are `-ȧ/(2ū)` and `-ȧ/(2ū²)`); and the solution operator of Theorem 12: the explicit Green operator `G f(x) = ∫ f(y)K(x, y) dσ(y)/(4π)`, `K(x, y) = ((x·y)x - y)/(1 - x·y)`, is a compact linear map `C⁰(𝕊²) → C⁰(𝕊², ℝ³)` with `‖G‖ ≤ 4` and tangent values, whose kernel is integrable; it gains half a derivative, `|G f(x) - G f(x')| ≤ 14‖f‖_{C⁰}|x - x'|^{1/2}` (the first step of the Schauder bootstrap); and it inverts the spherical divergence with curl-free output on every source: for every `k ≥ 1` and every ambient `Cᵏ` function `F`, `G(F|_{𝕊²})` is the trace of an ambient `Cᵏ` tangent field `B` with `div_S B = F - ⟨F⟩` and `curl_S B = 0` at every sky point. On `ℓ = 1` the field is explicit: `G(w·y)` is the trace of `B_w = -(w - (w·x)x)/2`, `div_S B_w = w·n`, `curl_S B_w = 0`.
+4. `leraySchauder_continuation` (the topological engine of Theorem 12). Leray–Schauder continuation with index one in a real Banach space: a compact homotopy on a bounded open set star-shaped about the unique fixed point `x₀` of `H 0`, with no fixed point on the frontier and `D(Id - H 0)(x₀) = Id`, has a fixed point of `H 1`; with a witness map that is not `1`-Lipschitz. Mathlib has no Brouwer theorem or topological degree; the library proves no-retraction, Brouwer, Schauder and Granas' essential maps from Mathlib alone.
+5. `round_generator_penrose` (Theorems 12 and 8 for round generators). For round generators `E = (s + u)Id` with sky-dependent `u`, the general normal connection `w = (C + (u - s)∇u)/(s + u)²` of the momentum constraint with an integration constant `C` continuous in `(θ, φ)`, and any `p₀ ≥ 0` continuous on `skyRect` (both continuity hypotheses are used; without them the sky energy can diverge), with `2𝓔_* = ⟨u + u²p₀ + ∫|w|²⟩` and `a∘ = ⟨u²⟩^{1/2}`. (i) Given a fit: for every fitted `(a, b, ζ)` (`RoundFit`: a `C²` subcritical impact field `b`, `u` only `C¹`), `2𝓔_* ≥ a∘`, and equality forces the Schwarzschild data: `a = a∘`, `ζ = 0`, `b ≡ 0` on `𝕊²`, `u ≡ a∘`, and `p₀ = 0`, `C = 0`, `w ≡ 0` on every ray of `skyRect`. (ii) Theorem 12 and Theorem 8 with no residual hypothesis: for every ambient `C²` delay `u > 0` on `𝕊²`, of arbitrary amplitude, a fitted triple `(a, b, ζ = 0)` with a `C²` tangent, subcritical, curl-free impact field `b` and an integrable intercept exists (proved, not assumed: there is no `RoundFit`, `FitApriori`, `EllipticRegularity` or `SmoothSources` hypothesis, no smallness and no a priori bound); `2𝓔_* ≥ a∘`; and `2𝓔_* = a∘` holds if and only if `u ≡ a∘` and `p₀ = 0`, `C = 0`, `w ≡ 0` on every ray of `skyRect`. (iii) For the large-amplitude delay `u(x) = 1 + x₃/2`, every fitted triple (one exists by (ii)) has an impact field that does not vanish identically on `𝕊²`: the fit is genuinely at nonzero impact and far from any perturbative regime. The proof of (ii) (`Potential.Theorem12Unconditional`) runs the continuation of item 4 with the Green operator of item 3 on `ℝ × C⁰(𝕊², ℝ³)`: the moment identity `𝒯⁺ = 1 + L(u - c)` forces `ζ = 0` at every fixed point of every homotopy level `𝓕_t`, so the fixed-point source is `2(c - u_t)`; with the impact capped smoothly, this source is a `C²` function of the point and of the field value, the Schauder bootstrap `C⁰ → C^{0,1/2} → C¹ → C²` makes every continuous fixed point the trace of a `C²` tangent field, and Lemma 10 (item 3) then bounds the fixed points uniformly in `t`, which excludes fixed points on the frontier. As a literature cross-check, minimizing `∫|w|²` over `C` reduces `2𝓔_* ≥ a∘` on round generators to Beckner's sharp Sobolev inequality `⟨v⁴⟩^{1/2} ≤ ⟨v²⟩ + ⟨|∇v|²⟩` (`v = √u`) on `𝕊²` (as in the shear-free null Penrose reductions of Sauter and Mars–Soria); the novel contribution of (ii) is the unconditional existence of the fitted comparison triple `(a, b, ζ = 0)` via comparison rays, the spherical Schauder bootstrap and Leray–Schauder continuation, giving an independent proof of the inequality and rigidity through the manuscript's method. For round generators `M⁺ = L(div b/2 + u - c + i curl b/2)` is a consequence of `eq:moment` (`NonzeroImpactWitness.skyRay_ζr`), and `RoundFit` states `M⁺ = ζ` in this form.
+6. `sheared_cone_penrose` (Theorem 8 for arbitrary shear at zero impact). For one-break coframes `E ≅ (α, β)` with arbitrary (also rotating) shear, `det E > 0`, `eq:parallel`, `eq:twist` with null energy `j ≥ 0`, matter in the dominant-energy cone, any current `w`, `p₀ ≥ 0` and the zero-impact fit (`⟨u⟩ = a`, `𝒯⁺ - 1 = ζ`): `2𝓔_* = ⟨u + r_i²p₀ + ∫(|w|² + r²e)⟩ ≥ a∘`, and equality forces `a = a∘` and `ζ = 0`. That is the rigidity proved for sheared cones; the full Schwarzschild rigidity (`b ≡ 0`, `u ≡ a∘`, `p₀ = C = w = 0`) is the round-generator statement of item 5. The regularity of `ShearedFit` is stated separately before and after the break: `α` is `C¹` across it, `α''` exists on `(0, T)` (its continuity is not assumed), `β` and `β'` are continuous on `[0, T]` with `β''` on `(0, T)`, the tail is `(s + u)Id`, and `β'` may jump at `T`, so the coframe is not assumed globally `C¹`. `ShearedFit` also assumes, as an explicit hypothesis, that the null energy `j` is continuous on the closed interval `[0, T]` of every ray (`ContinuousOn (j ω) (Icc 0 (T ω))`, used by the Picone gluing across the break). Witnesses: a vacuum cone whose shear jumps at the break (`a∘ = √3/2 < 1 = 2𝓔_*`); a cone with non-constant delay `u = 1 + cos θ/8` (two points of `skyRect` with different `u`), shear `β(0) ≠ 0` in every direction, a current that is nonzero at a point of `skyRect` and a level `s ≥ 0`, and `ζ = -1/16`, with `a∘ < 2𝓔_*`; and, beyond zero impact with every per-ray identity derived, a cone with the sheared generator `E = diag(φ, s + u)`, `φ = s + u - μm²`, in the frame adapted to `b` that is simultaneously at nonzero impact (`b ≠ 0`), sheared (`μ ≠ 0` at a point of `skyRect`), fitted with `ζ ≠ 0` (for this generator `M⁺ = L(div b/2 + u - c + i curl b/2) - μA_p/2`), with a continuous tangent `C`, a current `𝔴` of finite energy that is nonzero at a point of `skyRect` and a level `s ≥ 0`, and `a∘ < 2𝓔_*`. This last cone is not vacuum: before the break `tr(E''E⁻¹) = -2μ/φ`, so it carries the null matter `j = μ/φ ≥ 0` (positive where `μ ≠ 0` and `s < 1`), with vanishing transverse matter `e = 0` and `p₀ = 0`; the derivations of `shCur` from `eq:transport` and of the `M⁺` formula from `eq:moment` are proved in `ShearedComplete` and are not restated inside the compared `Challenge.lean` conjunct. The library goes beyond this statement at nonzero impact and for the balance identity (`Characteristic`): `RotatingRho` derives `eq:rho` and the linear term of `prop:first` for every rotating, non-diagonal one-break sheared generator at every subcritical impact; `BalanceAndSheared` proves Theorem 8 with rigidity for rotating sheared generators at `b ≠ 0` from a single sky identity (`GeneralShearedSkyCone`); and `SmoothBalance` proves `lem:balance` in coordinates, `2𝓔 = 2𝓔_* + ν⟨u³ + 3∫_0^T((s + u)² - r²)⟩ ≥ 2𝓔_* + νa∘³`, on smooth shear-free sheets with a moving break, with every Stokes and Gauss–Bonnet input derived.
+7. `tau_one_third_sharpness` (Section 6, eq. (64), `sec:finish`). On its nondegenerate domain `|ε| < 1`, `|x| ≤ 1`, `s ≥ 0` the zonal family `r = s + (1 + εx)²`, `w = Z - d log r` satisfies focusing, the momentum and the transverse constraints (angular divergences certified by `HasDerivAt`), has `p₀ = 0` and `r³F_{1/3} = 1 + 2ε² - 3ε²x²` on every level; at every finite separation `T > 0`, `2𝓔_{1/3} > a∘` for `ε ≠ 0` (a scalar inequality) while every `τ < 1/3` gives `2𝓔_τ < a∘` for small `ε ≠ 0`. With `Λ = -3ν`, the rescaled family `r_δ = s + δ(1 + εx)²` satisfies the momentum constraint and `(r²p)' = r²(-K_q + div_q w + |w|_q² - 3ν)` on the same domain, has `p₀ = 0` and `R̃³(F_{1/3} + ν) = δ(1 + 2ε² - 3ε²x²) + νδ³(1 + εx)⁶`, and for every `ν ≥ 0` every `τ < 1/3` violates `2𝓔_τ ≥ a∘ + νa∘³` for some `δ, T > 0`, `0 < |ε| < 1`, while `τ = 1/3` satisfies it strictly. This is the sharpness clause of Theorem 1 at every cosmological constant. Finally, the observed four-vector `𝐏_τ = ½⟨(1, n)R³(F₀ + τ|Z|² + ν)⟩` of any sky densities with `R³|Z|² ≥ 0` moves future-causally in `τ`: `𝓔_τ` and `𝓔_τ - |𝐃_τ|` are non-decreasing, and future causality and the Minkowski mass persist and increase.
+8. `charged_threshold_and_resolution` (Section 9). The Reissner–Nordström photon sphere `R_ph ∈ [3a/2, 2a]`; the extremal radius `a_e` and the threshold `m_{ν,Q}(a∘) = φ(max(a∘, a_e))/2`, `φ(b) = b + νb³ + Q²/b`, with its uniqueness and the restarted overcharged bound; Theorem 17 for shear-free radial Einstein–Maxwell–`Λ` cones observed at a positive separation `T > 0` (`RadialEMCone`), derived from focusing, Gauss's law and the transverse constraint, with equality on an exact Reissner–Nordström–AdS cone; and Proposition 18 for every `N` by a smooth construction: for `0 < Q < a₀ < R₀`, `ν ≥ 0` and every `N`, the unique `a₊ ∈ (a₀, R₀)` with `a₊ + νa₊³ = a₀ + νa₀³ + Q²(1/a₀ - 1/R₀)`, and first cuts `u_δ` and charges `G_δ`, both `C^∞` on `ℝ³`, with `0 < u_δ < R₀` and `G_δ ≥ 0` on `𝕊²`, `G_δ` supported where `u_δ = R₀(1 - δ⁸)`, exact mean charge `⟨G_δ⟩ = Q` and exact mean doubled energy `⟨u + νu³ - Δ_S u + |∇_S u|²/u + G²(1/u - 1/R₀)⟩ = a₊ + νa₊³` for all small `δ > 0`, whose moments against every polynomial of degree `≤ N` (all spherical harmonics through degree `N`) converge to the radial values as `δ ↓ 0`, while `a∘(δ) = ⟨u_δ²⟩^{1/2} → a₊`: the charge correction is invisible to the harmonics through degree `N`. The matching of the moments of degree `1, …, N` is asymptotic (the construction uses Tchakaloff quadrature with non-negative weights; the manuscript's exact matching uses equal-weight designs and the Funk–Hecke formula); the upper bound of Proposition 18 (which uses Theorem 1) and its electrovacuum realization (Appendix A) are not part of the statement. Beyond radial cones, the library derives `eq:flatprice` and `thm:charge` on non-radial charged sheets with a moving break and sky-dependent charge densities (`Characteristic.ChargedSheet`).
+
+The audience is mathematical general relativity (quasi-local mass, Penrose and Bondi inequalities, characteristic initial data) and, for items 3–5, nonlinear elliptic analysis on the sphere and degree theory.
+
+## Trust and verification
+
+`lake build --wfail NullPenrose Solution` has no warnings, and the project has no `sorry` outside `Challenge.lean`, no `admit`, no `native_decide` / `Lean.ofReduceBool` and no custom `axiom`. All 3,481 exported `theorem`/`lemma` declarations of the library are listed with `#guard_msgs in #print axioms` in `NullPenrose/AxiomAudit1.lean` (1,400), `NullPenrose/AxiomAudit2.lean` (1,400) and `NullPenrose/AxiomAudit3.lean` (681), imported by `NullPenrose/AxiomAudit.lean`, which `NullPenrose.lean` imports, so the build fails if any of them depends on anything beyond `propext`, `Classical.choice` and `Quot.sound`. `scripts/check-lean-sources.py` checks the module headers and file sizes. The six-kernel comparator check (Lean default, Lean paranoid, `lean4lean`, `con-leche`, `nanoda`, `con-ron`) is `lake comparator --paranoid` with a config that replaces `"enable_nanoda": true` by `"external_kernels": {"nanoda": ["<prefix>/bin/nanoda_bin"], "con-ron": ["<prefix>/bin/con-ron"]}`, `<prefix>` from `lean --print-prefix`.
+
+The manuscript and this formalization were developed with large language models, as its "Provenance and verification" paragraph discloses. That paragraph predates the present companion: it lists as hypotheses or not formalized several results that are now proved here (the upper bounds of Lemma 9, `prop:green`, `prop:first` and `thm:squares` for the classes above, the Leray–Schauder argument, Theorem 12 for `C²` round-generator data, `lem:balance` on smooth shear-free sheets, and parts of Sections 7–9).
+
+## Scope and remaining analytic hypotheses
+
+What the eight statements prove is stated in them. For round generators with a `C²` delay, Theorem 12 (`thm:fit`) and Theorem 8 (`2𝓔_* ≥ a∘`, with equality exactly for Schwarzschild data) hold with no hypothesis beyond the data (`Potential.Theorem12Unconditional`: `thm_fit_unconditional`, `round_penrose_unconditional_iff`), for data of arbitrary amplitude. The following remain hypotheses or are not formalized.
+
+- Theorem 1 end to end. `Theorem12Fit.thm_finite_complete` (boost maximization) takes, in each boost frame, round-generator data with a compact `G`, `FitApriori` and `EllipticRegularity`, and the identity `eq:balance`, as hypotheses. For `C²` delays the first three are what `round_penrose_unconditional` discharges, but that composition is not packaged as a theorem, and `eq:balance` in each boost frame remains a hypothesis. For delays that are only `C¹` (the class `RoundDatum`), Theorem 8 is proved from `FitApriori` and `SmoothSources` (`SphereSchauderBootstrap.round_penrose_schauder`).
+- Theorem 12 beyond round generators. There is no existence theorem for the fit of sheared generators: in item 6 and in `ShearedSkyTransport`, `ShearedComplete` and `BalanceAndSheared` the fitting equations are hypotheses, and the witnesses solve them explicitly.
+- Theorem 8 for sheared generators at `b ≠ 0`. For the diagonal generators `diag(s + u - μm², s + u)` in the frame adapted to `b` every per-ray identity of `prop:first` is derived (`ShearedComplete.ExplicitShearedSkyCone`). For rotating, non-diagonal generators `RotatingRho` derives `eq:rho` and the linear term, and `BalanceAndSheared.GeneralShearedSkyCone` keeps only the realization of the per-ray quantities by sky fields and one sky identity (the pairing of `eq:transport` with `X`, integrated over the sphere). No sky family of rotating, non-diagonal generators solving both fitting equations at `b ≠ 0` is constructed: the witnesses are diagonal.
+- Null constraints. The coframes of item 6 are assumed to satisfy `eq:parallel` and `eq:twist`. `NullConstraints` derives the Cartan structure equations of a coframe in a chart, `eq:etaprime`, `eq:etaint` from the momentum constraint and the torsion step to `eq:transport`, but not the full characteristic development (Appendix A).
+- `lem:balance`. `Characteristic.SmoothBalance` proves it in coordinates for smooth shear-free sheets with a moving break, every Stokes and Gauss–Bonnet input derived. For sheared levels the flux forms of `NonzeroImpactAndBalance.BalanceDatum` remain hypotheses.
+- Lemma 13 (`lem:unif`). `Potential.NonlinearUniformization` proves exact nonlinear uniformization of every zonal metric `(1 + a)dθ² + sin²θ dφ²`, `1 + a > 0`, of any amplitude, without the inverse function theorem. The general, non-zonal `lem:unif` (`ConformalSphere.lemma13`) still assumes that the uniformization map is strictly differentiable with the spectral linearization; the Schauder estimates `C^{1,α} → C^{0,α}` for the conformal Killing operator that would remove this hypothesis are not formalized.
+- Theorems 14 and 16. `LuminosityEnd` and `FGEnd` take the per-cut estimates on `𝕊²` (integrability of the projected `eq:lum3`, the quadratic remainder of `eq:dual`, the Fefferman–Graham expansions of `K_q`, `H_N`, `H_U`, `div_q Z`, `|Z|²`) as hypotheses and derive from them the existence and value of the limits; the Schwarzschild, Reissner–Nordström and Schwarzschild–AdS ends are exact scalar witnesses, not reconstructed geometric ends. Theorem 15: `schwarzschild_rows_rigidity` proves that coframe rows with the Schwarzschild row equations and the same asymptote coincide (tail contraction); the identification of the comparison sheet (degree-one continuation, Killing field) is not formalized.
+- Theorem 17. Item 8 states it for radial cones. `Characteristic.ChargedSheet` derives the charged balance, `eq:flatprice` and `thm:charge` on non-radial sheets without transverse Maxwell current (`t = 0`); with `t ≠ 0` the ray charges are not conserved and `eq:chidentity` is not formalized. Away from the overcharged regime `Q ≥ a∘` and from `⟨u⟩ ≥ a∘`, `eq:flatprice` there uses the uncharged comparison `a∘ ≤ ⟨u + 𝒳_N⟩` for the remaining fields as a hypothesis.
+- Proposition 18. Item 8 matches the moments of degree `1, …, N` in the limit `δ → 0`, not exactly; the upper bound and the smooth electrovacuum realization (Appendix A) are not formalized.
+- Sharpness. Item 7 covers every `ν ≥ 0` through the rescaled flat realization; the auxiliary-metric construction and a smooth vacuum realization are not formalized.
+- Spherical harmonics and Schauder theory. `SphericalHarmonics` builds an explicit orthonormal family `Y_ℓm` in `L²(skyProb)` with `-Δ Y_ℓm = ℓ(ℓ+1)Y_ℓm` in flux form; the addition theorem, the pointwise bound `|Y_ℓm| ≤ (1 + λ_ℓ)^{1/2}`, completeness in `L²` and the ambient extension of general modes are not formalized. `SphericalHodge` realizes `H^s(𝕊²)` spectrally, with Rellich compactness and the Hodge inversion on that model. The Schauder bootstrap of the Green operator (`SphereSchauderKernel`, `SphereSchauderBootstrap`) is proved for the fixed points of `C²` Nemytskii equations; general Hölder–Schauder estimates `C^{k,α} → C^{k+1,α}` on `𝕊²` are not formalized.
+
+## Library modules
 
 | Module | Content |
 |---|---|
-| `Schwarzschild` | Photon-sphere inequality, subcritical positivity, global ray existence on `[0, ∞)` (`comparison_ray_exists`), ray identities eqs. (31)–(32), intercept `c ≤ a`, `c(a,0) = a`, `a - c ≤ 2d²/a` for `d ≤ a`, `s(2a) ≥ (a/2) log(1/Δ_c)`, `1/(2a) ≤ L ≤ Δ_c^{-3/2}/a`, `L ≥ 8/(343 a Δ_c)`, trace-kernel moment eq. (62) |
-| `Matrix2x2` | `det N = \|N⁺\|² - \|N⁻\|²`, `J S J = S`, `S⁺ = 0`, break jump (`seam_jump`, `seam_jump_general`), `(det E)''`, slot identities eq. (52) |
-| `Green` | Green primitive `V_x` on `[0, ∞)` (eqs. (47)–(48)), smooth single-interval orthogonality `𝒬(H₀, v) = 0`, expanded capacity `𝒬(H₀) = 1/L`, Dirichlet kernel |
-| `Picone` | Pointwise Picone potential on `[0, ∞)`, total-derivative and smooth-interval integrated identities (§4.3), boundary-flux limits |
-| `Squares` | Dominant-energy cone, matter square, capacity shift; conditional Theorem 8 (`thm_squares`) and conditional corollaries `2𝓔_* ≥ a∘` (`energy_ge`) and rigidity `a = a∘ ∧ ζ = 0` (`rigidity`) |
-| `BochnerFit` | Bochner maximum bound, conditional a priori confinement of Lemma 10, round moment and round seed |
-| `FiniteInequality` | Tail cost eq. (20), power mean and conditional final step of Lemma 3 (`balance`), Lorentz boost, conditional Theorem 1 (`thm_finite_inequality`), sharpness of `τ = 1/3` (eq. (64)) |
+| `Schwarzschild` | `f`, `D`, `g`, `k`, `λ`; photon sphere; global comparison rays (`comparison_ray_exists`); ray identities `eq:id1`–`eq:id2`; intercept, `L`, travel time; lower halves of Lemma 9 and `eq:crit3` |
+| `DelayAndDegree` | upper halves of Lemma 9 and both `eq:crit2` bounds; coframe moment bounds; Lemma 11 seed values and derivatives (`degree_one_full`); a priori confinement from the raw `eq:crit2` bound (`apriori_confinement_of_crit2`); seed uniqueness |
+| `Matrix2x2` | conformal splitting `det N = |N⁺|² - |N⁻|²`, break jump `J(SE)J = S cof E`, `eq:slots` |
+| `Green` | primitive `V_x`, Dirichlet orthogonality `𝒬(H₀, v) = 0` and capacity `𝒬(H₀) = 1/L` |
+| `Picone` | pointwise and integrated Picone identities with ground state `r√f`, boundary fluxes |
+| `Squares` | algebraic assembly of `thm:squares` (`SquaresHyp`), `2𝓔_* ≥ a∘`, rigidity, dominant-energy cone, matter square |
+| `BochnerFit` | Bochner maximum algebra (`BochnerMax`), `lem:apriori` on a probability sky, round seed |
+| `FiniteInequality` | tail cost `eq:terminalcost`, power mean, Lorentz boost maximization, conditional `thm:finite`, coefficient arithmetic of `eq:quartic` |
+| `SphereCalculus` | frame of `𝕊²`, `skyProb`, Stokes for `div_S`, `curl_S`, Bochner integral identity, degree-one area pull-back, great circles |
+| `SphereMaximum` | Bochner identity `eq:boch` at a maximum of `|b|` for `C²` tangent fields, `max|b| ≤ 3M_E` |
+| `SkyDivergence` | zero sky mean of `c - a - div b + L det ∇b` (`prop:green` input); `c`, `L` as smooth functions of `|b|²` |
+| `CoframeTransport` | one-break coframes, two-piece Picone gluing, `FittedCone` with `SquaresHyp` |
+| `PerRayDerivations` | `prop:first` by radial integration by parts, improper Picone identity; zero-impact shear-free cones (`IsoCone`) with every field derived and a strict witness |
+| `GeneralCoframeReduction` | kernel identity of `eq:moment` at every impact; zero-impact one-break sheared rotating coframes (`ShearRay`, `ShearCone`) with every `FittedCone` field derived; strict sheared witness `2𝓔_* = 1 > √3/2 = a∘` |
+| `NonzeroImpactAndBalance` | far-end limits at every impact; `eq:moment` with the break atom for one-break paths (`BreakPath`); row primitives; `eq:rho`, `eq:etaint`; moving-break Stokes formula and `lem:balance` (`BalanceDatum`) with witnesses |
+| `NonzeroImpactRay` | one-break sheared coframe along a ray of any subcritical impact: `prop:green`, `prop:first`, `eq:crossG`, improper two-piece Picone identity; witness at `a = d = 1` |
+| `NonzeroImpactFull` | sky assembly of `thm:squares` at a smooth subcritical impact field (`NonzeroImpactCone`, `SolvedNonzeroImpactCone`) |
+| `NonzeroImpactWitness` | `c` and `L` as `C¹` functions of `y = |b|²` (`∂_y c = -L/2`); `M⁺ = L(H⁺ + u - c)` for round generators; a solved round cone with `b ≠ 0` |
+| `RayFamily` | comparison rays as a family in `y = d²`: joint continuity and `∂_y R_y(s) = -Dl/2` (`eq:impactder`) |
+| `AdaptedFrame` | the frame adapted to `b`, `H⁺ = (div b + i curl b)/2`, `det H = det ∇b` |
+| `RoundRay` | round generators on canonical rays: `eq:rho`, the linear term, the per-ray half of the pairing with `X` |
+| `SkyTransport` | sky half of `eq:transport` for round generators (Stokes and Fubini); `RoundSkyCone.toSolved` |
+| `ShearedSkyTransport` | sky half of `eq:transport` for sheared generators (`ShearedSkyCone`); witnesses |
+| `SharpnessAndBochner` | Section 6 realization with the three constraints; general `2×2` coframe moment; fixed-point Bochner identity; `prop:chresolution` construction (`N = 1`) |
+| `ChargedPenrose` | Maxwell squares, Reissner–Nordström rays and photon sphere, Picone potential, extremal radius, threshold `m_{ν,Q}`, `thm:charge` (conditional `ChargedData`), overcharged sharpness, `a₊` |
+| `NullConstraints` | Cartan structure equations in a chart, `eq:etaprime`, torsion step to `eq:transport`; radial Einstein–Maxwell–`Λ` cones with `𝓔_ch ≥ m_{ν,Q}(a∘)` and an exact RN–AdS witness |
+| `BondiAdS` | integrable-matter subsequence, Hardy tail, limit passages to the Bondi and AdS bounds (`BondiEnd`, `AdSEnd`), tilted Reissner–Nordström rows |
+| `SphericalHodge` | spectral `H^s(𝕊²)` over `Σ ℓ, Fin (2ℓ+1)`; Rellich compactness; Hodge inversion; Sobolev evaluation bound |
+| `SphericalHarmonics` | Rodrigues polynomials, associated Legendre equation, explicit orthonormal eigenfamily `Y_ℓm` in `L²(skyProb)`, mode div–curl correspondence |
+| `Theorem12Fit` | Theorem 12 and the end-to-end Theorem 1 for round-generator data under `G`, `FitApriori`, `EllipticRegularity`; abstract rank-one witness |
+| `SphereGreenOperator` | rotation invariance of `skyProb`; the compact tangent Green operator `greenOp` and Hodge operator `hodgeOp` (Arzelà–Ascoli); exact `ℓ = 1` inverse; `smallApriori`; tangent fixed-point witnesses of `thm:fit` |
+| `Lemma10Uniformity` | Lemma 10 from the raw `eq:crit2` bound with constants `A_*, Z_*, δ_*` depending only on `ū, C_E`; integrability of the coframe moment integrands |
+| `ShearedNonzeroImpactComplete` | umbrella: sheared nonzero impact with every field derived, Schwarzschild rigidity, a non-constant-delay witness, sharpness for `ν ≥ 0` |
+| `ShearedComplete/DiagRay` | the sheared generator `diag(s + u - μm², s + u)` on a comparison ray: `M⁺`, `eq:rho` across the break, the explicit current and the radial exchange |
+| `ShearedComplete/ExplicitSheared` | `ExplicitShearedSkyCone`: `leibniz`, `lin_eq`, `exchange`, `rho` derived; Theorem 8 and strictness for the class |
+| `ShearedComplete/ShearedWitness` | a cone that is sheared, at `b ≠ 0`, with `ζ ≠ 0` and a tangent current; a round cone with a tangent current |
+| `ShearedComplete/Rigidity` | `SquaresHyp.rigidity_full`; Schwarzschild rigidity of fitted round cones |
+| `ShearedComplete/Sharpness` | the rescaled family with `Λ = -3ν`; sharpness of `1/3` for every `ν ≥ 0`; monotonicity of the four-vector in `τ` |
+| `ShearedComplete/ZeroImpactWitness` | a sheared zero-impact cone with non-constant delay, nonzero current and `ζ = -1/16` |
+| `Fit/Domain` | the convex domain `𝒪_*` and the Leray–Schauder step from a priori bounds |
+| `Fit/Kernels` | joint continuity of `c`, `L`, `𝒯⁺` (the Nemytskii maps), scaling |
+| `Fit/Homotopy` | the homotopy `𝓕_t` on `ℝ × C⁰(𝕊², ℝ³)`: continuity, compactness, seed, linearization, fixed-point equations |
+| `Fit/MomentIdentity` | the round moment in the areal variable equals the ray moment |
+| `Degree` | umbrella for the fixed-point theory below |
+| `Degree/NoRetraction` | no `C¹` retraction of the ball onto the sphere (Milnor–Rogers volume polynomial) |
+| `Degree/ConvexProjection` | nearest-point projection onto closed convex sets |
+| `Degree/Brouwer` | Brouwer fixed-point theorem for balls and compact convex sets |
+| `Degree/Schauder` | Schauder fixed-point theorem |
+| `Degree/Essential` | Granas' essential maps, topological transversality, index one |
+| `Degree/Continuation` | Leray–Schauder continuation, alternative, Schaefer; non-contractive witness |
+| `Uniformization` | umbrella for Sections 7–9 uniformization and limits |
+| `Uniformization/ConformalCurvature` | conformal curvature law, round sphere in stereographic charts, Möbius non-uniqueness, linearization `-Δ - 2` |
+| `Uniformization/SpectralConformal` | Green operator of `-Δ - 2` off `ℓ = 1`, conformal Killing isomorphism, linearization of `lem:unif` as an isomorphism, `H^{-s}`–`H^s` duality |
+| `Uniformization/ConformalSphere` | `lem:unif` by the inverse function theorem (`lemma13`), weight replacement entering `BondiEnd` |
+| `Uniformization/TailContraction` | tail contraction and backward uniqueness for the Jacobi rows of `thm:equal` |
+| `Uniformization/FeffermanGraham` | null graph, mean curvature and charge density of Fefferman–Graham cuts, boundary charge limit, equality profile |
+| `Uniformization/BondiAndAdSLimits` | Theorems 14–16 from `LuminosityEnd`, `FGEnd`; Bondi mass aspect; row rigidity; exact Schwarzschild, RN and SAdS witnesses |
+| `Potential/SphericalPotential` | Green representation formula on `𝕊²`; weak `div_S`, `curl_S` of `greenOp` for every continuous source; `greenOp_inverts`, `hodgeOp_inverts` for every `Cᵏ` source (`k ≥ 1`) by the Rodrigues rotation trick |
+| `Potential/UnconditionalFit` | `EllipticRegularity` for `greenOp` reduced to regularity of the fixed points; `thm_fit_greenOp`, `round_penrose_greenOp` with rigidity |
+| `Potential/NonlinearUniformization` | exponential map `expS`, the six conformal Killing fields, exact zonal uniformization of any amplitude (`zonal_uniformization`) with bounds and a witness |
+| `Potential/SphereSchauderKernel` | polar integration on the sky; Hölder gain `C⁰ → C^{0,1/2}` (`greenOp_holder`, constant `14`) and `C^{0,1/2} → C¹` (`contDiffOn_greenE`) |
+| `Potential/SphereSchauderBootstrap` | rotation commutator, `C^{1,1/2} → C²`, continuous fixed points of `C²` Nemytskii equations are `C²` (`fixedPoint_bootstraps_to_C2`); `thm_fit_schauder`, `round_penrose_schauder` |
+| `Potential/Theorem12Unconditional` | `𝒯⁺ = 1 + L(u - c)` (`T0plus_eq`), smooth impact cap, `fitApriori_C2`, `smoothSources_C2`; `thm_fit_unconditional`, `round_penrose_unconditional_iff`, large-amplitude witness |
+| `Characteristic/SkyFields` | ambient gradient, `lapS`, `tgrad`; coordinate flux forms of gradients, Laplacians and divergences for single fields and families |
+| `Characteristic/SmoothBalance` | `SmoothBalanceSheet`: every Stokes and Gauss–Bonnet input of `BalanceDatum` derived; coordinate `lem:balance`, `2𝓔 ≥ 2𝓔_* + νa∘³`, exact defect and equality criterion; moving-break witness |
+| `Characteristic/RotatingRho` | `eq:rho` and the linear term of `prop:first` for every rotating, non-diagonal one-break sheared generator at every subcritical impact |
+| `Characteristic/BalanceAndSheared` | `GeneralShearedSkyCone`: Theorem 8 with rigidity for rotating sheared generators at `b ≠ 0` from one sky identity; diagonal witness |
+| `Characteristic/ChargedSheet` | non-radial Einstein–Maxwell–`Λ` sheets (`t = 0`): charged balance, `eq:flatprice`, coordinate `thm:charge`; non-radial and Reissner–Nordström–AdS witnesses |
+| `Characteristic/ZonalCaps` | zonal means about any center, integration by parts on the sky, Tchakaloff quadrature, smooth logarithmic cap profiles |
+| `Characteristic/CapFamily` | multi-center smooth cap families: disjoint supports, gradient and energy bounds, concentration of the charge bumps |
+| `Characteristic/ChargedAndResolution` | `prop:chresolution` by a smooth construction for finitely many test functions and for all polynomials of degree `≤ N` |
 
-## Advertised statements
+## Palomar Registry submission
 
-All names are in the namespace `NullPenrose.Challenge`.
-
-| Theorem | Manuscript | Statement |
-|---|---|---|
-| `photon_sphere_inequality` | §4.1 | `(1 - a/R)/R² ≤ 4/(27a²)` for `R ≥ a`, with equality at `R = 3a/2` |
-| `comparison_ray_exists` | §4.1 eq. (28) | Global ray `R` on `[0, ∞)` with `R(0) = a`, `R(s) > a` for `s > 0`, `R' = D(R)` and `R → ∞` |
-| `ray_identities` | eq. (31) | `f' = kg`, `g' = 1 - kd²/2`, `g'' = λg` for `s > 0` along a subcritical ray on `[0, ∞)` |
-| `photon_sphere_delay` | eq. (33), Lemma 9 eq. (60) | `c ≤ a`, `∫_a^{2a} dR/D ≥ (a/2) log(1/Δ_c)`, `log(1/Δ_c)/2 ≤ 1 + (a - c)/a` |
-| `kernel_L_bounds` | eq. (33), Lemma 9 eq. (60) | `1/(2a) ≤ L ≤ 1/(Δ_c^{3/2} a)`, and `L ≥ 8/(343 a Δ_c)` when `Δ_c ≤ 3/4` |
-| `trace_moment_log_divergence` | Lemma 9 eq. (62) | `∫ K s dR/(D L) ≥ (a/32) log(1/Δ_c)` when `Δ_c ≤ 1/1000` |
-| `conformal_splitting` | §§3–4.2 | `N ξ = N⁺ξ + N⁻ξ̄` and `det N = \|N⁺\|² - \|N⁻\|²` |
-| `break_jump` | Lemma 5 | `J (S E) J = S cof E` and `S⁺ = 0` for the normalized atom `[E'] E⁻¹ = S` (`S` symmetric trace-free) |
-| `dirichlet_orthogonality` | §4.2 eqs. (43)–(45) | Smooth single-interval pairing `∫ (G²/F)(F/(G² L)) w = 0` for normalized `v` (`w = v'`, `v(0) = 0`, `v → 0`) |
-| `dirichlet_capacity` | §4.2 eqs. (43)–(45) | Expanded weighted energy `∫ (G²/F)(F/(G² L))² = 1/L` when `L = ∫ F/G² ≠ 0` |
-| `picone_pointwise` | §4.3, proof of Thm. 8 | `(h₀²δ/f)' = Ψ₁` and `δ² - (f/h₀²)Ψ₁ - σ² = j + (3/4)((f'/f)² + d²k²/f)` on `[0, ∞)` |
-| `picone_integrated` | §4.3, proof of Thm. 8 | `∫ lhs = ∫ bulk + [δ\|Y\|²/f]` localized to a smooth interval `[s₀, s₁]` |
-| `dominant_energy_cone` | eq. (5) | `e - ⟨J_m, V⟩ + j\|V\|² ≥ 0` when `j, e ≥ 0` and `\|J_m\|² ≤ 4je` |
-| `matter_square` | Theorem 8, eq. (53) | Matter terms combine into one square |
-| `bochner_maximum` | Lemma 10 eq. (63) | `d + \|F\| + \|C\| ≤ 3 M_E` |
-| `terminal_cost` | eq. (20) | Exact tail cost and its lower bound `R̃\|Z\|²/12` |
-| `lorentz_boost_mass_bound` | §6 | Boosted bounds for all `\|v\| < 1` give `𝓔 ≥ √(\|𝐃\|² + m²)` |
-| `tau_one_third_sharp` | §6 eq. (64) | Quartic excess `4ε⁴/5`; `τ = 1/3` holds strictly and every `τ < 1/3` fails |
-
-`Challenge.lean` introduces no definitions. Recurring expressions are abbreviated with local
-`let` bindings inside the statements. Comparator therefore compares the statements against
-Lean core and Mathlib alone.
-
-## Formalization boundary
-
-| | Scope |
-|---|---|
-| Proved unconditionally | Everything advertised in `Challenge.lean`, plus the remaining results in the module table that are not marked conditional, e.g. the Green primitive on `[0, ∞)`, slot identities, boundary-flux limits and the power mean |
-| Conditional (explicit hypotheses) | `Squares.thm_squares` (Theorem 8), its corollaries `Squares.energy_ge` (`2𝓔_* ≥ a∘`) and `Squares.rigidity` (`a = a∘ ∧ ζ = 0` when `2𝓔_* = a∘` under `p₀, 𝒞, 𝒢 ≥ 0` and `L > 0`), and `FiniteInequality.thm_finite_inequality` (Theorem 1) are algebraic assemblies over an abstract probability space of sky directions. Propositions 6 and 7, the sphere integrations by parts (eq. (50), Stokes), the fitting equations (51) and the capacity, cross, expansion, Picone and matter identities are fields of `SquaresHyp`. `p₀, 𝒞, 𝒢 ≥ 0`, `L > 0`, an independent balance function `u` (not linked to `(X v).u`) with `⟨u²⟩ ≥ a∘²`, `extra ≥ 0` and the identity (14) are hypotheses of `thm_finite_inequality` (and `FiniteInequality.balance`). `BochnerFit.FitData.bochner_apriori_confinement` (Lemma 10) assumes eq. (63) through `BochnerMax`, the trace-source formula and the upper bounds (61) |
-| Prose only | The null constraints, Lemmas 2, 3 (except its final inequality) and 5 (except the jump algebra), gluing of the radial Dirichlet and Picone integrals across a derivative break, the Leray–Schauder degree Lemma 11 and the existence Theorem 12, Sections 7–9 (Bondi, anti-de Sitter and charged results) and Appendix A |
-
-`formalization.yaml` records the full list of divergences from the manuscript.
-
-## Reproduction
-
-The project uses `lean-toolchain` `leanprover/lean4:v4.36.0` with Mathlib `v4.36.0`. Budget
-several GiB of disk for `.lake/`.
-
-```sh
-python3 scripts/check-lean-sources.py        # module headers and file-size limits
-lake exe cache get                           # precompiled Mathlib
-lake build                                   # NullPenrose, Challenge, Solution
-lake env lean NullPenrose/AxiomAudit.lean    # axiom audit
-ruby scripts/validate-formalization.rb       # metadata
-./scripts/verify-comparator.sh               # CI Comparator check (Linux, bwrap, nanoda + con-ron)
-(cd docbuild && lake build NullPenrose:docs) # API documentation
-```
-
-Repository CI (`scripts/verify-comparator.sh`) runs `lake comparator` inside `bwrap` with the
-bundled `nanoda` and `con-ron` checkers as a local approximation; Palomar runs its own protected
-verification and checker policy upon submission. To replay the solution locally through every
-kernel bundled with the Lean `v4.36.0` toolchain (Lean's kernel, `leanchecker-paranoid`,
-`lean4lean`, `nanoda`, `con-leche` and `con-ron`):
-
-```sh
-PATH="$(lean --print-prefix)/bin:$PATH" lake comparator --config comparator.json --paranoid
-```
-
-On systems without `bwrap`, add `--inadvisably-no-sandbox` for a local, untrusted run.
-
-## Submission
-
-This repository is submitted to Palomar through
-[the submission form](https://submit.palomar-registry.org/) with the full 40-character commit
-SHA. A green build or Comparator run establishes that Lean accepts the project and that the
-solution proves the recorded statements from the permitted axioms. It does not establish
-fidelity to the manuscript beyond what the alignment in `formalization.yaml` documents. Questions
-are welcome in the
-[Palomar channel on the Lean Zulip](https://leanprover.zulipchat.com/#narrow/channel/621638-Palomar).
-
-## License
-
-Apache-2.0 (see `LICENSE`). The preprint is distributed under CC-BY-4.0.
+This repository is packaged for the [Palomar Registry](https://palomar-registry.org/). Submissions go through the Palomar submission form at <https://submit.palomar-registry.org/>.
