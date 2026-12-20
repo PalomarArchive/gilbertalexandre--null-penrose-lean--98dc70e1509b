@@ -55,10 +55,11 @@ theorem explicit_sheared_nonzero_impact : ∃ C : ExplicitShearedSkyCone,
     C.toSolved.toFitted.aC < C.toSolved.toFitted.Estar2 :=
   ShearedWitness.exists_explicit_sheared_cone
 
-/-- **A round solved cone at `b ≠ 0` with a nowhere-vanishing tangent current.** -/
+/-- **A round solved cone at `b ≠ 0` with a global tangent current nonzero somewhere.** -/
 theorem round_tangent_current : ∃ C : RoundSkyCone,
     (∃ x : V3, x ⬝ᵥ x = 1 ∧ C.b x ≠ 0) ∧ (∀ ω, C.Cv ω ⬝ᵥ nVec ω.1 ω.2 = 0) ∧
-    (∀ ω, C.Cv ω ≠ 0) ∧ C.ζ = 0 ∧ C.toSolved.toFitted.aC ≤ C.toSolved.toFitted.Estar2 :=
+    (∃ ω, C.Cv ω ≠ 0) ∧ (∃ F : V3 → V3, ContDiff ℝ 2 F ∧ ∀ ω, C.Cv ω = F (nVec ω.1 ω.2)) ∧
+    C.ζ = 0 ∧ C.toSolved.toFitted.aC ≤ C.toSolved.toFitted.Estar2 :=
   ShearedWitness.exists_round_tangent_current
 
 /-- **Schwarzschild rigidity for fitted round cones**: `2𝓔_* = a∘` forces `b ≡ 0` on the sphere,

@@ -438,7 +438,7 @@ structure FGEnd (Ω : Type*) [MeasurableSpace Ω] where
   z₀ : ℝ
   C : ℝ
   M : ℝ
-  q : ℝ → ℝ
+  q : ℝ → Ω → ℝ
   F : ℝ → Ω → ℝ
   Htt : Ω → ℝ
   n : Ω → E3
@@ -446,7 +446,9 @@ structure FGEnd (Ω : Type*) [MeasurableSpace Ω] where
   hz₀ : 0 < z₀
   hz₀1 : z₀ ≤ 1
   hC : 0 ≤ C
-  hq : ∀ z ∈ Ioo 0 z₀, |q z - 1| ≤ C * z ^ 2
+  hq : ∀ z ∈ Ioo 0 z₀, ∀ x, |q z x - 1| ≤ C * z ^ 2
+  hqpos : ∀ z ∈ Ioo 0 z₀, ∀ x, 0 < q z x
+  hqm : ∀ z ∈ Ioo 0 z₀, AEStronglyMeasurable (q z) P
   hF : ∀ z ∈ Ioo 0 z₀, ∀ x, |L ^ 2 * F z x - 3 / 2 * z ^ 3 * Htt x| ≤ C * z ^ 4
   hM : ∀ x, |Htt x| ≤ M
   hFi : ∀ z ∈ Ioo 0 z₀, Integrable (F z) P
@@ -461,7 +463,7 @@ variable {Ω : Type*} [MeasurableSpace Ω] (X : FGEnd Ω)
 attribute [instance] FGEnd.prob
 
 /-- The charge density `r³(F_τ + ν)` on `S_z`. -/
-def dens (z : ℝ) (x : Ω) : ℝ := X.L ^ 3 * X.q z / z ^ 3 * X.F z x
+def dens (z : ℝ) (x : Ω) : ℝ := X.L ^ 3 * X.q z x / z ^ 3 * X.F z x
 
 /-- The observed energy `½⟨r³(F_τ + ν)⟩` of `S_z` (`eq:mass`). -/
 def energy (z : ℝ) : ℝ := (1 / 2 : ℝ) * ∫ x, X.dens z x ∂X.P
@@ -478,10 +480,20 @@ def Dbdry : E3 := (3 * X.L / 4) • ∫ x, X.Htt x • X.n x ∂X.P
 lemma dens_bound : ∀ z ∈ Ioo 0 X.z₀, ∀ x,
     |X.dens z x - 3 * X.L / 2 * X.Htt x| ≤
       X.L * (3 / 2 * X.C * X.M + (1 + X.C) * X.C) * z := fun z hz x =>
-  density_bound X.hL hz.1 (le_trans hz.2.le X.hz₀1) X.hC (X.hM x) (X.hq z hz) (X.hF z hz x)
+  density_bound X.hL hz.1 (le_trans hz.2.le X.hz₀1) X.hC (X.hM x) (X.hq z hz x) (X.hF z hz x)
 
 lemma integrable_dens : ∀ z ∈ Ioo 0 X.z₀, Integrable (X.dens z) X.P := fun z hz =>
-  (X.hFi z hz).const_mul _
+  by
+    have hm : AEStronglyMeasurable (fun x => X.L ^ 3 * X.q z x / z ^ 3) X.P :=
+      (show Continuous (fun y : ℝ => X.L ^ 3 * y / z ^ 3) by fun_prop).comp_aestronglyMeasurable
+        (X.hqm z hz)
+    refine (((X.hHi.const_mul (3 * X.L / 2)).norm).add
+      (integrable_const (X.L * (3 / 2 * X.C * X.M + (1 + X.C) * X.C) * z))).mono'
+      (hm.mul (X.hFi z hz).aestronglyMeasurable) (ae_of_all _ fun x => ?_)
+    have h := X.dens_bound z hz x
+    change ‖X.dens z x‖ ≤ ‖3 * X.L / 2 * X.Htt x‖ + _
+    rw [Real.norm_eq_abs, Real.norm_eq_abs]
+    linarith [abs_sub_abs_le_abs_sub (X.dens z x) (3 * X.L / 2 * X.Htt x)]
 
 /-- **`eq:boundary`, energy**: `𝓔(S_z) → (3L/4)⟨H_tt⟩` as `z ↓ 0`. -/
 theorem tendsto_energy : Tendsto X.energy (𝓝[>] 0) (𝓝 X.Ebdry) := by
@@ -521,6 +533,7 @@ structure ChargedFGEnd (Ω : Type*) [MeasurableSpace Ω] extends FGEnd Ω where
   aCz : ℝ → ℝ
   haC : 0 < aC
   hν : 0 < ν
+  curvature : ν = 1 / L ^ 2
   hCc : 0 ≤ Cc
   limaC : Tendsto aCz (𝓝[>] 0) (𝓝 aC)
   corrE : ∀ z ∈ Ioo 0 z₀, |Ech z - toFGEnd.energy z| ≤ Cc * z
@@ -634,7 +647,7 @@ def sadsFGEnd (m : ℝ) {L : ℝ} (hL : 0 < L) : FGEnd Unit where
   z₀ := 1
   C := max 1 (4 * |m| / L)
   M := |4 * m / (3 * L)|
-  q := fun z => (1 - z ^ 2 / 4) ^ 3
+  q := fun z _ => (1 - z ^ 2 / 4) ^ 3
   F := fun z _ => 2 * m / (L * (1 - z ^ 2 / 4) / z) ^ 3
   Htt := fun _ => 4 * m / (3 * L)
   n := fun _ => 0
@@ -642,7 +655,9 @@ def sadsFGEnd (m : ℝ) {L : ℝ} (hL : 0 < L) : FGEnd Unit where
   hz₀ := one_pos
   hz₀1 := le_rfl
   hC := le_trans zero_le_one (le_max_left _ _)
-  hq := fun z hz => by
+  hqpos := fun z hz _ => pow_pos (by nlinarith [hz.1, hz.2]) _
+  hqm := fun _ _ => aestronglyMeasurable_const
+  hq := fun z hz _ => by
     have h := (sads_cut_hypotheses (m := m) hL hz.1 hz.2.le).1
     rw [show z * (L * (1 - z ^ 2 / 4) / z) / L = 1 - z ^ 2 / 4 by
       have := hz.1.ne'; have := hL.ne'; field_simp] at h
@@ -707,6 +722,7 @@ def sadsChargedFGEnd {aC L : ℝ} (haC : 0 < aC) (hL : 0 < L) : ChargedFGEnd Uni
   aCz := fun _ => aC
   haC := haC
   hν := by positivity
+  curvature := rfl
   hCc := le_rfl
   limaC := tendsto_const_nhds
   corrE := fun z _ => by simp

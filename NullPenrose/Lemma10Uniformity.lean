@@ -22,7 +22,7 @@ right side varies over the sky through `N_c = 1 + |log Δ_c|`, and it confines `
   `C₂ = 6000`, `C₁ = 700` of Lemma 9 — every fixed point satisfies `ū ≤ a ≤ A_*(ū, C_E)`,
   `|ζ| ≤ Z_*(ū, C_E)` and `Δ_c(a, |b|) ≥ δ_*(ū, C_E) > 0` on the whole sky. The constants depend
   only on `ū` and `C_E`. `fixed_point_apriori_from_coframe` and
-  `fixed_point_apriori_from_coframe_M2` derive the `eq:crit2` input from coframe bounds
+  `fixed_point_apriori_from_coframe_M2` derive the `eq:crit2` input from radially measurable coframes with
   `|E - s Id| ≤ C_E` (diagonal and general `2 × 2` coframes).
 * `crit2_moment_bounds_measurable` (and `_M2`): for `AEStronglyMeasurable` bounded perturbations
   the integrands of the coframe moments are genuinely `IntegrableOn (Ioi a)`, so the Bochner
@@ -385,6 +385,8 @@ theorem fixed_point_apriori_from_coframe {Sd Sc : V3 × V3 → ℝ} {CE : ℝ}
       |fderiv ℝ Sd (x, d • e₁) (e₁, -d • x)| + |fderiv ℝ Sc (x, d • e₁) (e₂, 0)| +
         |fderiv ℝ Sd (x, d • e₁) (0, d • e₂)| + |fderiv ℝ Sc (x, d • e₁) (0, d • e₂)| ≤ CE)
     (hCE0 : 0 ≤ CE) {a ubar mkm err : ℝ} {ζ : ℂ} {e₁ e₂ : ℝ × ℝ → ℝ → ℝ}
+    (hm₁ : ∀ ω, AEStronglyMeasurable (e₁ ω) (volume.restrict (Ioi a)))
+    (hm₂ : ∀ ω, AEStronglyMeasurable (e₂ ω) (volume.restrict (Ioi a)))
     (he₁ : ∀ ω R, a < R → |e₁ ω R| ≤ CE) (he₂ : ∀ ω R, a < R → |e₂ ω R| ≤ CE)
     (ha : 0 < a) (hsub : ∀ x ∈ S2, Real.sqrt (b x ⬝ᵥ b x) < dc a) (hu : 0 < ubar)
     (meas_c : Measurable fun ω : ℝ × ℝ => intercept a (Real.sqrt (sqS b ω.1 ω.2)))
@@ -408,7 +410,7 @@ theorem fixed_point_apriori_from_coframe {Sd Sc : V3 × V3 → ℝ} {CE : ℝ}
     ⟨ha, Real.sqrt_nonneg _, hsub _ (nVec_dot_self _ _)⟩
   exact fixed_point_apriori_from_raw_crit2 hb htan hSd hSc hfixd hfixc hCE hCE0 ha hsub hu
     meas_c int_c int_invL int_T fit homotopy
-    (fun ω => kernel_moment_of_crit2 (hsubω ω) (he₁ ω) (he₂ ω)) htrace hmk herr
+    (fun ω => (kernel_moment_of_crit2 (hsubω ω) (hm₁ ω) (hm₂ ω) (he₁ ω) (he₂ ω)).2) htrace hmk herr
 
 open NullPenrose.Matrix2x2 in
 /-- **Lemma 10 from general `2 × 2` coframe bounds** (`𝒯⁺ = TcofM`, every entry of `E - s Id`
@@ -421,6 +423,7 @@ theorem fixed_point_apriori_from_coframe_M2 {Sd Sc : V3 × V3 → ℝ} {CE : ℝ
       |fderiv ℝ Sd (x, d • e₁) (e₁, -d • x)| + |fderiv ℝ Sc (x, d • e₁) (e₂, 0)| +
         |fderiv ℝ Sd (x, d • e₁) (0, d • e₂)| + |fderiv ℝ Sc (x, d • e₁) (0, d • e₂)| ≤ CE)
     (hCE0 : 0 ≤ CE) {a ubar mkm err : ℝ} {ζ : ℂ} {N : ℝ × ℝ → ℝ → M2}
+    (hm : ∀ ω i j, AEStronglyMeasurable (fun R => N ω R i j) (volume.restrict (Ioi a)))
     (hN : ∀ ω R, a < R → ∀ i j, |N ω R i j| ≤ CE)
     (ha : 0 < a) (hsub : ∀ x ∈ S2, Real.sqrt (b x ⬝ᵥ b x) < dc a) (hu : 0 < ubar)
     (meas_c : Measurable fun ω : ℝ × ℝ => intercept a (Real.sqrt (sqS b ω.1 ω.2)))
@@ -444,7 +447,7 @@ theorem fixed_point_apriori_from_coframe_M2 {Sd Sc : V3 × V3 → ℝ} {CE : ℝ
     ⟨ha, Real.sqrt_nonneg _, hsub _ (nVec_dot_self _ _)⟩
   exact fixed_point_apriori_of_crit2 hb htan hSd hSc hfixd hfixc hCE (by norm_num) (by norm_num)
     hCE0 ha hsub hu meas_c int_c int_invL int_T fit homotopy
-    (fun ω => SharpnessAndBochner.kernel_moment_of_crit2_M2 (hsubω ω) (hN ω)) htrace hmk herr
+    (fun ω => (SharpnessAndBochner.kernel_moment_of_crit2_M2 (hsubω ω) (hm ω) (hN ω)).2.2) htrace hmk herr
 
 end FixedPoint
 
@@ -454,32 +457,7 @@ section Measurable
 
 variable {a d : ℝ}
 
-lemma continuousOn_k (h : Subcrit a d) : ContinuousOn (k a) (Ioi a) := fun R hR => by
-  have hR0 : 0 < R := lt_trans h.ha hR
-  unfold k
-  exact (continuousAt_const.div (continuousAt_id.pow 3)
-    (pow_ne_zero _ hR0.ne')).continuousWithinAt
-
-lemma continuousOn_D (h : Subcrit a d) : ContinuousOn (D a d) (Ioi a) := fun _ hR =>
-  (continuousAt_D a d (lt_trans h.ha hR).ne').continuousWithinAt
-
-lemma continuousOn_travel (h : Subcrit a d) : ContinuousOn (travel a d) (Ioi a) := fun _ hR =>
-  (h.hasDerivAt_primitive h.continuousOn_invD' hR.le).continuousAt.continuousWithinAt
-
-lemma continuousOn_Kker (h : Subcrit a d) : ContinuousOn (Kker a d) (Ioi a) := fun R hR => by
-  have hRa : a ≤ R := le_of_lt hR
-  have hR0 : 0 < R := lt_of_lt_of_le h.ha hRa
-  have hl := (h.hasDerivAt_primitive h.continuousOn_lDens' hRa).continuousAt
-  have hD := continuousAt_D a d hR0.ne'
-  have hk : ContinuousAt (fun R => a / R ^ 3) R :=
-    continuousAt_const.div (continuousAt_id.pow 3) (pow_ne_zero _ hR0.ne')
-  unfold Kker k
-  exact (hk.add (((continuousAt_const.mul hD).mul hl).div (continuousAt_id.pow 4)
-    (pow_ne_zero _ hR0.ne'))).continuousWithinAt
-
-/-- The integrand of the diagonal coframe moment `Tcof`. -/
-def tcofDens (a d : ℝ) (e₁ e₂ : ℝ → ℝ) (R : ℝ) : ℝ :=
-  (k a R * (travel a d R + e₁ R) + Kker a d R * (travel a d R + e₂ R)) / D a d R
+open Moment
 
 /-- **`crit2_moment_bounds_measurable`.** For `AEStronglyMeasurable` perturbations
 `|e₁|, |e₂| ≤ C_E` the integrand of `Tcof` is `IntegrableOn (Ioi a)` — so `Tcof` is the integral of
@@ -492,43 +470,10 @@ theorem crit2_moment_bounds_measurable (h : Subcrit a d) {CE : ℝ} {e₁ e₂ :
       Tcof a d e₁ e₂ = 1 / 2 * ∫ R in Ioi a, tcofDens a d e₁ e₂ R ∧
       ‖((Tcof a d e₁ e₂ : ℂ) - 1) / (Lker a d : ℂ)‖ ≤
         1 / Lker a d + (6000 * a * Nc a d + 700 * CE) := by
-  have ha := h.ha
-  have hCE : 0 ≤ CE := le_trans (abs_nonneg _) (he₁ (a + 1) (by linarith))
-  have hk := (continuousOn_k h).aestronglyMeasurable (μ := volume) measurableSet_Ioi
-  have hK := (continuousOn_Kker h).aestronglyMeasurable (μ := volume) measurableSet_Ioi
-  have htr := (continuousOn_travel h).aestronglyMeasurable (μ := volume) measurableSet_Ioi
-  have hD := (continuousOn_D h).aestronglyMeasurable (μ := volume) measurableSet_Ioi
-  have hmeas : AEStronglyMeasurable (tcofDens a d e₁ e₂) (volume.restrict (Ioi a)) :=
-    (((hk.aemeasurable.mul (htr.aemeasurable.add hm₁.aemeasurable)).add
-      (hK.aemeasurable.mul (htr.aemeasurable.add hm₂.aemeasurable))).div
-        hD.aemeasurable).aestronglyMeasurable
-  have hg : IntegrableOn (fun R => Lker a d * (critDens a d R * travel a d R + CE * critDens a d R))
-      (Ioi a) := ((integrableOn_critDens_travel h).add
-        ((integrableOn_critDens h).const_mul CE)).const_mul _
-  refine ⟨hg.mono' hmeas (ae_restrict_of_forall_mem measurableSet_Ioi fun R hR => ?_), rfl,
-    kernel_moment_of_crit2 h he₁ he₂⟩
-  have hRa : a ≤ R := le_of_lt hR
-  have hR0 : 0 < R := lt_of_lt_of_le ha hRa
-  have hDp := h.Dpos hRa
-  have hk0 : 0 ≤ k a R := by unfold k; positivity
-  have hK0 := h.Kker_nonneg hRa
-  have ht := h.travel_nonneg hRa
-  have h1 := abs_le.1 (he₁ R hR)
-  have h2 := abs_le.1 (he₂ R hR)
-  unfold tcofDens
-  rw [Real.norm_eq_abs, abs_div, abs_of_pos hDp, div_le_iff₀ hDp]
-  have hL := h.Lker_pos
-  have e : Lker a d * (critDens a d R * travel a d R + CE * critDens a d R) * D a d R =
-      (k a R + Kker a d R) * (travel a d R + CE) := by
-    unfold critDens; field_simp
-  rw [e, abs_le]
-  constructor <;> nlinarith [mul_le_mul_of_nonneg_left h1.1 hk0, mul_le_mul_of_nonneg_left h1.2 hk0,
-    mul_le_mul_of_nonneg_left h2.1 hK0, mul_le_mul_of_nonneg_left h2.2 hK0]
+  obtain ⟨hi,hb⟩ := kernel_moment_of_crit2 h hm₁ hm₂ he₁ he₂
+  exact ⟨hi,rfl,hb⟩
 
-open NullPenrose.Matrix2x2 in
-/-- The integrand of the rotational (imaginary) part of `TcofM`. -/
-def tcofImDens (a d : ℝ) (N : ℝ → M2) (R : ℝ) : ℝ :=
-  (Kker a d R * N R 1 0 - k a R * N R 0 1) / D a d R
+open SharpnessAndBochner (tcofImDens)
 
 open NullPenrose.Matrix2x2 in
 /-- **`crit2_moment_bounds_measurable` for general `2 × 2` coframes.** For `AEStronglyMeasurable`
@@ -541,35 +486,7 @@ theorem crit2_moment_bounds_measurable_M2 (h : Subcrit a d) {CE : ℝ} {N : ℝ 
       IntegrableOn (tcofImDens a d N) (Ioi a) ∧
       ‖(SharpnessAndBochner.TcofM a d N - 1) / (Lker a d : ℂ)‖ ≤
         1 / Lker a d + (6000 * a * Nc a d + 1400 * CE) := by
-  have ha := h.ha
-  have hCE : 0 ≤ CE := le_trans (abs_nonneg _) (hN (a + 1) (by linarith) 0 0)
-  obtain ⟨hre, -, -⟩ := crit2_moment_bounds_measurable h (hm 0 0) (hm 1 1)
-    (fun R hR => hN R hR 0 0) (fun R hR => hN R hR 1 1)
-  have hk := (continuousOn_k h).aestronglyMeasurable (μ := volume) measurableSet_Ioi
-  have hK := (continuousOn_Kker h).aestronglyMeasurable (μ := volume) measurableSet_Ioi
-  have hD := (continuousOn_D h).aestronglyMeasurable (μ := volume) measurableSet_Ioi
-  have hmeas : AEStronglyMeasurable (tcofImDens a d N) (volume.restrict (Ioi a)) :=
-    (((hK.aemeasurable.mul (hm 1 0).aemeasurable).sub
-      (hk.aemeasurable.mul (hm 0 1).aemeasurable)).div hD.aemeasurable).aestronglyMeasurable
-  have hg : IntegrableOn (fun R => CE * Lker a d * critDens a d R) (Ioi a) :=
-    (integrableOn_critDens h).const_mul _
-  refine ⟨hre, hg.mono' hmeas (ae_restrict_of_forall_mem measurableSet_Ioi fun R hR => ?_),
-    SharpnessAndBochner.kernel_moment_of_crit2_M2 h hN⟩
-  have hRa : a ≤ R := le_of_lt hR
-  have hDp := h.Dpos hRa
-  have hk0 : 0 ≤ k a R := by unfold k; have : 0 < R := lt_of_lt_of_le ha hRa; positivity
-  have hK0 := h.Kker_nonneg hRa
-  have h1 := abs_le.1 (hN R hR 1 0)
-  have h2 := abs_le.1 (hN R hR 0 1)
-  unfold tcofImDens
-  rw [Real.norm_eq_abs, abs_div, abs_of_pos hDp, div_le_iff₀ hDp]
-  have hL := h.Lker_pos
-  have e : CE * Lker a d * critDens a d R * D a d R = CE * (k a R + Kker a d R) := by
-    unfold critDens; field_simp
-  rw [e, abs_le]
-  constructor <;> nlinarith [mul_le_mul_of_nonneg_left h1.1 hK0,
-    mul_le_mul_of_nonneg_left h1.2 hK0, mul_le_mul_of_nonneg_left h2.1 hk0,
-    mul_le_mul_of_nonneg_left h2.2 hk0]
+  exact SharpnessAndBochner.kernel_moment_of_crit2_M2 h hm hN
 
 end Measurable
 

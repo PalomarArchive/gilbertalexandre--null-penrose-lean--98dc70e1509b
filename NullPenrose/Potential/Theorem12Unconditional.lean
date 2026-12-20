@@ -647,9 +647,10 @@ theorem fixedPoint_confinement {t a : ℝ} {b : Fld} (ht : t ∈ Icc (0:ℝ) 1)
       sub := fun ω => X.subcrit_of_closure hp (skyPt ω),
       hu := X.hub, hC₁ := by norm_num, hC₂ := by norm_num, hCE := hMu0, meas_c := hmeas,
       int_c := hintc, int_invL := hintL, int_T := hintT, fit := hfit, homotopy := hhom,
-      crit2 := fun ω => kernel_moment_of_crit2 (X.subcrit_of_closure hp (skyPt ω))
+      crit2 := fun ω => (kernel_moment_of_crit2 (X.subcrit_of_closure hp (skyPt ω))
         (e₁ := fun _ => X.ut t (skyPt ω)) (e₂ := fun _ => X.ut t (skyPt ω))
-        (fun _ _ => hutle (skyPt ω)) (fun _ _ => hutle (skyPt ω)),
+        aestronglyMeasurable_const aestronglyMeasurable_const
+        (fun _ _ => hutle (skyPt ω)) (fun _ _ => hutle (skyPt ω))).2,
       hmax := fun ω => hbmax (skyPt ω), sub_max := hsubmax, bochner := hBM',
       trace := hF, hmk := hmk, herr := by rw [abs_zero]; linarith }
   have hconf : X.ub ≤ a ∧ a ≤ BochnerFit.amax X.ub (2 * M1) ∧

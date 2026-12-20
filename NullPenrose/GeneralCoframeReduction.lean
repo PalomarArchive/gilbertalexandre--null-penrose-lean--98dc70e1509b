@@ -2387,7 +2387,7 @@ and twist equations, a shear jump at the break, and the appended round tail beyo
 normalized connection `𝔴 = w`, the energy density `e ≥ 0` and the current `J_m` obey the dominant
 energy cone `|J_m|² ≤ 4 j e` (`eq:cone`). The comparison is `b = 0` with length `a`, and the only
 fitting hypotheses are the two equations of `eq:fit`: `⟨c⟩ = ⟨u⟩` (with `c(a, 0) = a`) and
-`M⁺ = 𝒯⁺ - 1 = ζ`. The remaining fields are integrability in the sky direction. -/
+`M⁺ = 𝒯⁺ - 1 = ζ`. The radial energy converges on every ray, and the sky averages are integrable. -/
 structure ShearCone where
   a : ℝ
   ha : 0 < a
@@ -2406,6 +2406,9 @@ structure ShearCone where
   int_u : Integrable (fun ω => (ray ω).u) skyProb
   int_ri : Integrable (fun ω => (ray ω).ρ 0) skyProb
   int_p0 : Integrable (fun ω => (ray ω).ρ 0 * p0 ω) skyProb
+  /-- Finite energy on each generator, before angular averaging. -/
+  int_radial : ∀ ω, IntegrableOn
+    (fun s => ‖w ω s‖ ^ 2 + (ray ω).ρ s * e ω s) (Ioi 0)
   int_Cm : Integrable
     (fun ω => ∫ s in Ioi (0:ℝ), (‖w ω s‖ ^ 2 + (ray ω).ρ s * e ω s)) skyProb
 
@@ -2425,6 +2428,44 @@ lemma Cm_nonneg (ω : Sky) : 0 ≤ C.Cm ω :=
       rw [(C.ray ω).r_sq (le_of_lt hs)]; simp
     rw [← h1]
     exact C_integrand_nonneg ((C.ray ω).hj0 s) (C.he ω s) (C.hcone ω s)
+
+/-- Finite radial energy rules out a uniformly non-decaying current, even with matter. -/
+theorem no_uniform_current (ω : Sky) {c : ℝ} (hc : 0 < c) :
+    ¬ (∀ᵐ s ∂volume.restrict (Ioi (0 : ℝ)), c ≤ ‖C.w ω s‖) := by
+  intro h
+  have hi : IntegrableOn (fun _ => c ^ 2) (Ioi (0 : ℝ)) := by
+    refine (C.int_radial ω).mono' aestronglyMeasurable_const ?_
+    filter_upwards [h, ae_restrict_mem measurableSet_Ioi] with s hs hs0
+    rw [Real.norm_of_nonneg (sq_nonneg c)]
+    exact le_add_of_le_of_nonneg (pow_le_pow_left₀ hc.le hs 2)
+      (mul_nonneg ((C.ray ω).ρ_pos (le_of_lt hs0)).le (C.he ω s))
+  simp [integrableOn_const_iff, hc.ne'] at hi
+
+/-- The radial equality case uses the positive area density and the matter cone.
+No continuity of the matter fields is needed for this almost-everywhere conclusion. -/
+theorem Cm_eq_zero_iff (ω : Sky) :
+    C.Cm ω = 0 ↔ ∀ᵐ s ∂volume.restrict (Ioi (0 : ℝ)),
+      C.w ω s = 0 ∧ C.e ω s = 0 ∧ C.Jm ω s = 0 := by
+  have hn : 0 ≤ᵐ[volume.restrict (Ioi (0 : ℝ))]
+      fun s => ‖C.w ω s‖ ^ 2 + (C.ray ω).ρ s * C.e ω s := by
+    filter_upwards [ae_restrict_mem measurableSet_Ioi] with s hs
+    exact add_nonneg (sq_nonneg _) (mul_nonneg ((C.ray ω).ρ_pos (le_of_lt hs)).le (C.he ω s))
+  rw [Cm, integral_eq_zero_iff_of_nonneg_ae hn (C.int_radial ω)]
+  constructor
+  · intro h
+    filter_upwards [h, ae_restrict_mem measurableSet_Ioi] with s hs hs0
+    change ‖C.w ω s‖ ^ 2 + (C.ray ω).ρ s * C.e ω s = 0 at hs
+    have hr := (C.ray ω).ρ_pos (le_of_lt hs0)
+    obtain ⟨hw, he⟩ := (add_eq_zero_iff_of_nonneg (sq_nonneg _)
+      (mul_nonneg hr.le (C.he ω s))).mp hs
+    have he0 := (mul_eq_zero.mp he).resolve_left hr.ne'
+    have hj := C.hcone ω s
+    rw [he0, mul_zero] at hj
+    exact ⟨norm_eq_zero.mp (sq_eq_zero_iff.mp hw), he0,
+      norm_eq_zero.mp (sq_eq_zero_iff.mp (le_antisymm hj (sq_nonneg _)))⟩
+  · intro h
+    filter_upwards [h] with s hs
+    simp [hs.1, hs.2.1]
 
 /-- The initial radius `r_i = r(0)`. -/
 def ri (ω : Sky) : ℝ := (C.ray ω).r 0
@@ -2756,6 +2797,7 @@ def wCone : ShearCone where
   int_u := integrable_const _
   int_ri := integrable_const _
   int_p0 := integrable_const _
+  int_radial := fun _ => by simp
   int_Cm := integrable_const _
 
 lemma wCone_aC_sq : wCone.aC ^ 2 = 3 / 4 := by

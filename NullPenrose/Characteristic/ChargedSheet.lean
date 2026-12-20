@@ -106,7 +106,8 @@ structure ChargedSheet extends SmoothBalanceSheet where
   gaussB : ∀ θ φ, ∀ s ∈ Ioo 0 (T (nVec θ φ)),
     HasDerivAt (fun s => exp (ℓ (s, nVec θ φ)) ^ 2 * B (s, nVec θ φ)) 0 s
   /-- `e = P² + B_M² + e_N` with `e_N ≥ 0` -/
-  energy : ∀ s θ φ, P (s, nVec θ φ) ^ 2 + B (s, nVec θ φ) ^ 2 ≤ e (s, nVec θ φ)
+  energy : ∀ θ φ, ∀ s ∈ Icc 0 (T (nVec θ φ)),
+    P (s, nVec θ φ) ^ 2 + B (s, nVec θ φ) ^ 2 ≤ e (s, nVec θ φ)
   hp0nn : ∀ θ φ, 0 ≤ p0 (nVec θ φ)
 
 namespace ChargedSheet
@@ -149,7 +150,7 @@ lemma cq_le (θ φ : ℝ) {s : ℝ} (hs : s ∈ Icc 0 (X.T (nVec θ φ))) :
   have hr4 : 0 ≤ X.r s θ φ ^ 4 := by positivity
   calc X.cq θ φ = X.r s θ φ ^ 4 * (X.P (s, nVec θ φ) ^ 2 + X.B (s, nVec θ φ) ^ 2) := by
         rw [cq, ← h1, ← h2]; ring
-    _ ≤ _ := mul_le_mul_of_nonneg_left (X.energy s θ φ) hr4
+    _ ≤ _ := mul_le_mul_of_nonneg_left (X.energy θ φ s hs) hr4
 
 lemma C2_r0 : C2 fun θ φ => X.r 0 θ φ := BalanceDatum.C2_at0 X.C3_r
 
@@ -574,7 +575,7 @@ def chargedMovingSheet : SmoothBalanceSheet :=
     he := continuous_wP.fun_pow 2 }
 
 /-- **A non-radial charged sheet**: the moving break `T = 1 + x₃/4`, `u = 1 + x₃/8`,
-`w = (e₃ - x₃x)/10`, `ν = 1`, electric density `ρ_E = 2 + x₃/2`, `B_M = 0`, `e = P²`. -/
+`w = (u - s)∇u/(s + u)²`, `ν = 1`, electric density `ρ_E = 2 + x₃/2`, `B_M = 0`, `e = P²`. -/
 def chargedMoving : ChargedSheet where
   toSmoothBalanceSheet := chargedMovingSheet
   P := wP
@@ -586,7 +587,7 @@ def chargedMoving : ChargedSheet where
     simp only [wP_flux]
     exact hasDerivAt_const s _
   gaussB θ φ s _ := by simpa using hasDerivAt_const s (0 : ℝ)
-  energy s θ φ := by
+  energy θ φ s _ := by
     show wP (s, nVec θ φ) ^ 2 + (0 : ℝ) ^ 2 ≤ wP (s, nVec θ φ) ^ 2
     simp
   hp0nn _ _ := le_rfl
@@ -645,9 +646,7 @@ theorem exists_nonradial_charged : ∃ X : ChargedSheet,
     simp [wT, nVec_two]; norm_num
   · rw [chargedMoving_ua]; simp [wu, nVec_two]; norm_num
   · rw [chargedMoving_ua]; simp [wu, nVec_two]; norm_num
-  · intro h
-    have h2 := congrFun h 2
-    simp [chargedMoving, chargedMovingSheet, movingSheet, wW, e3, nVec] at h2
+  · exact wW_ne
   · rw [chargedMoving_Gc, wG, nVec_two]
 
 /-! ### The Reissner–Nordström–AdS equality case -/
@@ -726,7 +725,7 @@ def rnCharged : ChargedSheet where
     simp only [rnP_flux]
     exact hasDerivAt_const s _
   gaussB θ φ s _ := by simpa using hasDerivAt_const s (0 : ℝ)
-  energy s θ φ := by
+  energy θ φ s _ := by
     show rnP (s, nVec θ φ) ^ 2 + (0 : ℝ) ^ 2 ≤ rnP (s, nVec θ φ) ^ 2
     simp
   hp0nn _ _ := le_rfl

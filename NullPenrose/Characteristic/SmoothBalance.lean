@@ -36,7 +36,7 @@ focusing makes `r` concave on `[0, T]` with `r'(T) = 1`, so `r ≤ s + u` and `r
 the exact defect and the equality criterion (`balance_eq_iff`).
 
 **Witness** (`exists_moving_break_sheet`): `T = 1 + x₃/4` (a genuinely moving break),
-`u = 1 + x₃/8`, the nonzero tangent current `w = (e₃ - x₃x)/10`, `ν = 1`.
+`u = 1 + x₃/8`, the nonzero tangent current `w = (u - s)∇u/(s + u)²`, `ν = 1`.
 -/
 
 @[expose] public section
@@ -795,8 +795,9 @@ def wℓ (p : ℝ × V3) : ℝ := Real.log (Fid (p.1 + wu p.2))
 /-- The vertical vector `e₃`. -/
 def e3 : V3 := ![0, 0, 1]
 
-/-- The connection one-form `w = (e₃ - x₃x)/10`. -/
-def wW (p : ℝ × V3) : V3 := (1 / 10 : ℝ) • (e3 - (p.2 2) • p.2)
+/-- The connection one-form `w = (u - s)∇u/(s + u)²`. -/
+def wW (p : ℝ × V3) : V3 :=
+  exp (-2 * wℓ p) • ((wu p.2 - p.1) • tgrad wu p.2)
 
 lemma nVec_two (θ φ : ℝ) : nVec θ φ 2 = cos θ := by simp [nVec]
 
@@ -820,18 +821,38 @@ lemma contDiff_wℓ : ContDiff ℝ 2 wℓ := by
   exact h.log fun p => (Fid_pos _).ne'
 
 lemma contDiff_wW : ContDiff ℝ 1 wW := by
-  have h2 : ContDiff ℝ 1 fun p : ℝ × V3 => p.2 2 :=
-    (contDiff_apply ℝ (fun _ : Fin 3 => ℝ) (2 : Fin 3)).comp contDiff_snd
-  have h3 : ContDiff ℝ 1 fun p : ℝ × V3 => (p.2 2) • p.2 := h2.smul contDiff_snd
-  have h4 : ContDiff ℝ 1 fun p : ℝ × V3 => e3 - (p.2 2) • p.2 := contDiff_const.sub h3
-  exact (contDiff_const (c := (1 / 10 : ℝ))).smul h4
+  have h : ContDiff ℝ 1 fun p : ℝ × V3 => exp (-2 * wℓ p) :=
+    contDiff_exp.comp (contDiff_const.mul (contDiff_wℓ.of_le (by norm_num)))
+  exact h.smul ((((contDiff_wu.of_le (by norm_num : (1 : WithTop ℕ∞) ≤ 2)).comp
+    contDiff_snd).sub contDiff_fst).smul ((contDiff_tgrad contDiff_wu).comp contDiff_snd))
 
 lemma wW_tan (s θ φ : ℝ) : wW (s, nVec θ φ) ⬝ᵥ nVec θ φ = 0 := by
-  have h := nVec_unit θ φ
-  simp only [wW, smul_dotProduct, sub_dotProduct, smul_eq_mul, h]
-  have : e3 ⬝ᵥ nVec θ φ = nVec θ φ 2 := by
-    rw [dotProduct, Fin.sum_univ_three]; simp [e3]
-  rw [this]; ring
+  simp only [wW, smul_dotProduct, tgrad, tproj_tangent (nVec_unit θ φ), smul_zero]
+
+lemma wW_ne : wW (0, nVec (π / 2) 0) ≠ 0 := by
+  have hu : 0 < wu (nVec (π / 2) 0) := by linarith [wu_ge (π / 2) 0]
+  have h1 := hasDerivAt_comp_nVec_θ (contDiff_wu.of_le (by norm_num)) (π / 2) 0
+  have h2 : HasDerivAt (fun t => wu (nVec t 0)) (-sin (π / 2) / 8) (π / 2) := by
+    simpa only [wu, nVec_two] using ((hasDerivAt_cos (π / 2)).div_const 8).const_add 1
+  have hd := h1.unique h2
+  intro he
+  have h := congrArg (fun v => v ⬝ᵥ eθ (π / 2) 0) he
+  simp only [wW, smul_dotProduct, tgrad_dot_eθ, smul_eq_mul, hd, sin_pi_div_two,
+    zero_dotProduct, sub_zero] at h
+  exact (mul_ne_zero (exp_pos _).ne' (mul_ne_zero hu.ne' (by norm_num))) h
+
+/-- The example solves both tangential components of the zero-shear, zero-null-flux
+momentum constraint, including away from the equator and at the polar generators. -/
+lemma wW_momentum (s θ φ : ℝ) : HasDerivAt
+    (fun t => exp (wℓ (t, nVec θ φ)) ^ 2 • wW (t, nVec θ φ)) (-tgrad wu (nVec θ φ)) s := by
+  have hf : (fun t => exp (wℓ (t, nVec θ φ)) ^ 2 • wW (t, nVec θ φ)) =
+      fun t => (wu (nVec θ φ) - t) • tgrad wu (nVec θ φ) := by
+    funext t
+    rw [wW, smul_smul, sq, ← Real.exp_add, ← Real.exp_add,
+      show wℓ (t, nVec θ φ) + wℓ (t, nVec θ φ) + -2 * wℓ (t, nVec θ φ) = 0 by ring,
+      Real.exp_zero, one_smul]
+  rw [hf]
+  simpa using (((hasDerivAt_id' s).const_sub (wu (nVec θ φ))).smul_const (tgrad wu (nVec θ φ)))
 
 /-- On the sphere, `r = exp ℓ` has `r' = 1` for `s > -1/4`. -/
 lemma w_rdot {s θ φ : ℝ} (hs : -1 / 4 < s) :
@@ -853,7 +874,7 @@ lemma w_rdot {s θ φ : ℝ} (hs : -1 / 4 < s) :
   rw [exp_log (by linarith)]
   field_simp
 
-/-- **The moving-break sheet**: `T = 1 + x₃/4`, `r = s + 1 + x₃/8` on `s ≥ 0`, `w = (e₃ - x₃x)/10`,
+/-- **The moving-break sheet**: `T = 1 + x₃/4`, `r = s + 1 + x₃/8` on `s ≥ 0`, `w = (u - s)∇u/(s + u)²`,
 `e = j = p₀ = 0`, `ν = 1`. -/
 def movingSheet : SmoothBalanceSheet where
   ν := 1
@@ -900,9 +921,7 @@ theorem exists_moving_break_sheet : ∃ S : SmoothBalanceSheet,
   · simp [movingSheet, wT, nVec_two]; norm_num
   · rw [movingSheet_ua]; simp [wu, nVec_two]; norm_num
   · rw [movingSheet_ua]; simp [wu, nVec_two]; norm_num
-  · intro h
-    have h2 := congrFun h 2
-    simp [movingSheet, wW, e3, nVec] at h2
+  · exact wW_ne
 
 end Witness
 

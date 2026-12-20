@@ -737,10 +737,45 @@ def Tcof (a d : ℝ) (e₁ e₂ : ℝ → ℝ) : ℝ :=
   1 / 2 * ∫ R in Ioi a,
     (k a R * (travel a d R + e₁ R) + Kker a d R * (travel a d R + e₂ R)) / D a d R
 
-/-- **`eq:crit2` bounds the coframe moment**: if `|E - s Id| ≤ C_E` then
-`|𝒯⁺ - 1|/L ≤ 1/L + 6000 a N_c + 700 C_E`. No measurability of `e₁, e₂` is needed. -/
+namespace Moment
+
+lemma continuousOn_k (h : Subcrit a d) : ContinuousOn (k a) (Ioi a) := fun R hR => by
+  have hR0 : 0 < R := lt_trans h.ha hR
+  unfold k
+  exact (continuousAt_const.div (continuousAt_id.pow 3)
+    (pow_ne_zero _ hR0.ne')).continuousWithinAt
+
+lemma continuousOn_D (h : Subcrit a d) : ContinuousOn (D a d) (Ioi a) := fun _ hR =>
+  (continuousAt_D a d (lt_trans h.ha hR).ne').continuousWithinAt
+
+lemma continuousOn_travel (h : Subcrit a d) : ContinuousOn (travel a d) (Ioi a) := fun _ hR =>
+  (h.hasDerivAt_primitive h.continuousOn_invD' hR.le).continuousAt.continuousWithinAt
+
+lemma continuousOn_Kker (h : Subcrit a d) : ContinuousOn (Kker a d) (Ioi a) := fun R hR => by
+  have hRa : a ≤ R := le_of_lt hR
+  have hR0 : 0 < R := lt_of_lt_of_le h.ha hRa
+  have hl := (h.hasDerivAt_primitive h.continuousOn_lDens' hRa).continuousAt
+  have hD := continuousAt_D a d hR0.ne'
+  have hk : ContinuousAt (fun R => a / R ^ 3) R :=
+    continuousAt_const.div (continuousAt_id.pow 3) (pow_ne_zero _ hR0.ne')
+  unfold Kker k
+  exact (hk.add (((continuousAt_const.mul hD).mul hl).div (continuousAt_id.pow 4)
+    (pow_ne_zero _ hR0.ne'))).continuousWithinAt
+
+/-- The integrand of the diagonal coframe moment `Tcof`. -/
+def tcofDens (a d : ℝ) (e₁ e₂ : ℝ → ℝ) (R : ℝ) : ℝ :=
+  (k a R * (travel a d R + e₁ R) + Kker a d R * (travel a d R + e₂ R)) / D a d R
+
+end Moment
+
+open Moment in
+/-- Measurable bounded diagonal remainders give an integrable radial density
+and the coframe estimate with constants 6000 and 700. -/
 theorem kernel_moment_of_crit2 (h : Subcrit a d) {CE : ℝ} {e₁ e₂ : ℝ → ℝ}
+    (hm₁ : AEStronglyMeasurable e₁ (volume.restrict (Ioi a)))
+    (hm₂ : AEStronglyMeasurable e₂ (volume.restrict (Ioi a)))
     (he₁ : ∀ R, a < R → |e₁ R| ≤ CE) (he₂ : ∀ R, a < R → |e₂ R| ≤ CE) :
+    IntegrableOn (tcofDens a d e₁ e₂) (Ioi a) ∧
     ‖((Tcof a d e₁ e₂ : ℂ) - 1) / (Lker a d : ℂ)‖ ≤ 1 / Lker a d + (6000 * a * Nc a d + 700 * CE) := by
   have ha := h.ha
   have hL := h.Lker_pos
@@ -748,10 +783,17 @@ theorem kernel_moment_of_crit2 (h : Subcrit a d) {CE : ℝ} {e₁ e₂ : ℝ →
   have hg : IntegrableOn (fun R => Lker a d * (critDens a d R * travel a d R + CE * critDens a d R))
       (Ioi a) := ((integrableOn_critDens_travel h).add
         ((integrableOn_critDens h).const_mul CE)).const_mul _
-  have hbound : ‖∫ R in Ioi a,
-      (k a R * (travel a d R + e₁ R) + Kker a d R * (travel a d R + e₂ R)) / D a d R‖ ≤
-      ∫ R in Ioi a, Lker a d * (critDens a d R * travel a d R + CE * critDens a d R) := by
-    refine norm_integral_le_of_norm_le hg (ae_restrict_of_forall_mem measurableSet_Ioi ?_)
+  have hk := (continuousOn_k h).aestronglyMeasurable (μ := volume) measurableSet_Ioi
+  have hK := (continuousOn_Kker h).aestronglyMeasurable (μ := volume) measurableSet_Ioi
+  have htr := (continuousOn_travel h).aestronglyMeasurable (μ := volume) measurableSet_Ioi
+  have hD := (continuousOn_D h).aestronglyMeasurable (μ := volume) measurableSet_Ioi
+  have hmeas : AEStronglyMeasurable (tcofDens a d e₁ e₂) (volume.restrict (Ioi a)) :=
+    (((hk.aemeasurable.mul (htr.aemeasurable.add hm₁.aemeasurable)).add
+      (hK.aemeasurable.mul (htr.aemeasurable.add hm₂.aemeasurable))).div
+        hD.aemeasurable).aestronglyMeasurable
+  have hdom : ∀ᵐ R ∂volume.restrict (Ioi a),
+      ‖tcofDens a d e₁ e₂ R‖ ≤ Lker a d * (critDens a d R * travel a d R + CE * critDens a d R) := by
+    refine ae_restrict_of_forall_mem measurableSet_Ioi ?_
     intro R hR
     have hRa : a ≤ R := hR.le
     have hR0 : 0 < R := lt_of_lt_of_le ha hRa
@@ -761,6 +803,7 @@ theorem kernel_moment_of_crit2 (h : Subcrit a d) {CE : ℝ} {e₁ e₂ : ℝ →
     have ht := h.travel_nonneg hRa
     have h1 := abs_le.1 (he₁ R hR)
     have h2 := abs_le.1 (he₂ R hR)
+    unfold tcofDens
     rw [Real.norm_eq_abs, abs_div, abs_of_pos hD, div_le_iff₀ hD]
     have e : Lker a d * (critDens a d R * travel a d R + CE * critDens a d R) * D a d R =
         (k a R + Kker a d R) * (travel a d R + CE) := by
@@ -768,6 +811,9 @@ theorem kernel_moment_of_crit2 (h : Subcrit a d) {CE : ℝ} {e₁ e₂ : ℝ →
     rw [e, abs_le]
     constructor <;> nlinarith [mul_le_mul_of_nonneg_left h1.1 hk, mul_le_mul_of_nonneg_left h1.2 hk,
       mul_le_mul_of_nonneg_left h2.1 hK, mul_le_mul_of_nonneg_left h2.2 hK]
+  refine ⟨hg.mono' hmeas hdom, ?_⟩
+  have hbound := norm_integral_le_of_norm_le hg hdom
+  unfold tcofDens at hbound
   rw [integral_const_mul, integral_add (integrableOn_critDens_travel h)
     ((integrableOn_critDens h).const_mul CE), integral_const_mul] at hbound
   have c1 := crit2_first h
@@ -1431,8 +1477,9 @@ theorem exists_critFit {ubar : ℝ} (hu : 0 < ubar) :
         rw [integral_dirac, integral_dirac, hT]
         have : (Lker ubar 0 : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 hLp.ne'
         push_cast; field_simp; ring,
-      crit2 := fun _ => kernel_moment_of_crit2 h0 (CE := 0) (fun _ _ => by simp)
-        (fun _ _ => by simp) }, rfl, rfl, rfl, rfl⟩
+      crit2 := fun _ => (kernel_moment_of_crit2 h0 (CE := 0)
+        aestronglyMeasurable_const aestronglyMeasurable_const
+        (fun _ _ => by simp) (fun _ _ => by simp)).2 }, rfl, rfl, rfl, rfl⟩
 
 /-! ## `BochnerFit.FitData` discharged -/
 

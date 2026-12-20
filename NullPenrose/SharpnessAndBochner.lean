@@ -366,18 +366,27 @@ theorem TcofM_diag (a d : ℝ) (e₁ e₂ : ℝ → ℝ) :
 
 variable {a d : ℝ}
 
+/-- The integrand of the rotational (imaginary) part of `TcofM`. -/
+def tcofImDens (a d : ℝ) (N : ℝ → M2) (R : ℝ) : ℝ :=
+  (Kker a d R * N R 1 0 - k a R * N R 0 1) / D a d R
+
+open Moment in
 /-- **`eq:crit2` for a general `2 × 2` coframe.** If every entry of `N = E - s Id` is bounded by
 `C_E`, then `|𝒯⁺ - 1|/L ≤ 1/L + 6000 a N_c + 1400 C_E`. The real part is
 `DelayAndDegree.kernel_moment_of_crit2`; the rotational (imaginary) part is bounded by
 `½ C_E ∫ (k + K)/D = ½ C_E L ∫ critDens ≤ 700 C_E L` (`crit2_first`). -/
 theorem kernel_moment_of_crit2_M2 (h : Subcrit a d) {CE : ℝ} {N : ℝ → M2}
+    (hm : ∀ i j, AEStronglyMeasurable (fun R => N R i j) (volume.restrict (Ioi a)))
     (hN : ∀ R, a < R → ∀ i j, |N R i j| ≤ CE) :
+    IntegrableOn (tcofDens a d (fun R => N R 0 0) (fun R => N R 1 1)) (Ioi a) ∧
+    IntegrableOn (tcofImDens a d N) (Ioi a) ∧
     ‖(TcofM a d N - 1) / (Lker a d : ℂ)‖ ≤
       1 / Lker a d + (6000 * a * Nc a d + 1400 * CE) := by
   have ha := h.ha
   have hL := h.Lker_pos
   have hCE : 0 ≤ CE := le_trans (abs_nonneg _) (hN (a + 1) (by linarith) 0 0)
-  have hre := kernel_moment_of_crit2 h (e₁ := fun R => N R 0 0) (e₂ := fun R => N R 1 1)
+  obtain ⟨hire,hre⟩ := kernel_moment_of_crit2 h (e₁ := fun R => N R 0 0) (e₂ := fun R => N R 1 1)
+    (hm 0 0) (hm 1 1)
     (fun R hR => hN R hR 0 0) (fun R hR => hN R hR 1 1)
   set Tr := Tcof a d (fun R => N R 0 0) (fun R => N R 1 1)
   set Im := 1 / 2 * ∫ R in Ioi a, (Kker a d R * N R 1 0 - k a R * N R 0 1) / D a d R
@@ -387,12 +396,17 @@ theorem kernel_moment_of_crit2_M2 (h : Subcrit a d) {CE : ℝ} {N : ℝ → M2}
     rw [e, Complex.norm_real, Real.norm_eq_abs, abs_div, abs_of_pos hL] at hre
     exact hre
   -- the rotational part
-  have him : |Im| ≤ 700 * CE * Lker a d := by
+  have hk := (continuousOn_k h).aestronglyMeasurable (μ := volume) measurableSet_Ioi
+  have hK := (continuousOn_Kker h).aestronglyMeasurable (μ := volume) measurableSet_Ioi
+  have hD := (continuousOn_D h).aestronglyMeasurable (μ := volume) measurableSet_Ioi
+  have hmeas : AEStronglyMeasurable (tcofImDens a d N) (volume.restrict (Ioi a)) :=
+    (((hK.aemeasurable.mul (hm 1 0).aemeasurable).sub
+      (hk.aemeasurable.mul (hm 0 1).aemeasurable)).div hD.aemeasurable).aestronglyMeasurable
+  have him : IntegrableOn (tcofImDens a d N) (Ioi a) ∧ |Im| ≤ 700 * CE * Lker a d := by
     have hg : IntegrableOn (fun R => CE * Lker a d * critDens a d R) (Ioi a) :=
       (integrableOn_critDens h).const_mul _
-    have hb : ‖∫ R in Ioi a, (Kker a d R * N R 1 0 - k a R * N R 0 1) / D a d R‖ ≤
-        ∫ R in Ioi a, CE * Lker a d * critDens a d R := by
-      refine norm_integral_le_of_norm_le hg (ae_restrict_of_forall_mem measurableSet_Ioi ?_)
+    have hdom : ∀ᵐ R ∂volume.restrict (Ioi a), ‖tcofImDens a d N R‖ ≤ CE * Lker a d * critDens a d R := by
+      refine ae_restrict_of_forall_mem measurableSet_Ioi ?_
       intro R hR
       have hRa : a ≤ R := le_of_lt hR
       have hD := h.Dpos hRa
@@ -400,6 +414,7 @@ theorem kernel_moment_of_crit2_M2 (h : Subcrit a d) {CE : ℝ} {N : ℝ → M2}
       have hK := h.Kker_nonneg hRa
       have h1 := abs_le.1 (hN R hR 1 0)
       have h2 := abs_le.1 (hN R hR 0 1)
+      unfold tcofImDens
       rw [Real.norm_eq_abs, abs_div, abs_of_pos hD, div_le_iff₀ hD]
       have e : CE * Lker a d * critDens a d R * D a d R = CE * (k a R + Kker a d R) := by
         unfold critDens; field_simp
@@ -407,6 +422,9 @@ theorem kernel_moment_of_crit2_M2 (h : Subcrit a d) {CE : ℝ} {N : ℝ → M2}
       constructor <;> nlinarith [mul_le_mul_of_nonneg_left h1.1 hK,
         mul_le_mul_of_nonneg_left h1.2 hK, mul_le_mul_of_nonneg_left h2.1 hk,
         mul_le_mul_of_nonneg_left h2.2 hk]
+    refine ⟨hg.mono' hmeas hdom, ?_⟩
+    have hb := norm_integral_le_of_norm_le hg hdom
+    unfold tcofImDens at hb
     rw [MeasureTheory.integral_const_mul] at hb
     have c1 := crit2_first h
     have : CE * Lker a d * ∫ R in Ioi a, critDens a d R ≤ CE * Lker a d * 1400 :=
@@ -415,6 +433,8 @@ theorem kernel_moment_of_crit2_M2 (h : Subcrit a d) {CE : ℝ} {N : ℝ → M2}
     have : |Im| = 1 / 2 * |∫ R in Ioi a, (Kker a d R * N R 1 0 - k a R * N R 0 1) / D a d R| := by
       rw [abs_mul, abs_of_pos (by norm_num : (0:ℝ) < 1 / 2)]
     nlinarith
+  obtain ⟨hiim,him⟩ := him
+  refine ⟨hire,hiim,?_⟩
   have hz : (TcofM a d N - 1) / (Lker a d : ℂ) = ⟨(Tr - 1) / Lker a d, Im / Lker a d⟩ := by
     apply Complex.ext <;> simp [TcofM, Complex.div_re, Complex.div_im, Tr, Im] <;>
       field_simp

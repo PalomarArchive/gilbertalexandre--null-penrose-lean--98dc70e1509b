@@ -309,36 +309,101 @@ private theorem sphProb_eq : sphProb = NullPenrose.SphereGreenOperator.skyMeasur
   rw [e, ← Measure.map_map hemb.measurable hm, hemb.comap_map]
   rfl
 
-/-- **The sky identity, the Bochner maximum principle, Lemma 10 with uniform constants, the seed
-and the Green operator.** (i) `prop:green`: for a `C²` field `b` tangent to `𝕊²` with
-`|b| < d_c(a)`, the sky integrand `c(a, |b|) - a - div b + L(a, |b|) det ∇b` is integrable with
-mean zero. (ii) The Bochner maximum principle: if at every maximum point `x₀` of `|b|` the
-great-circle derivatives of `div b` and `curl b` are bounded by `M_E`, then `|b| ≤ 3M_E` on `𝕊²`;
-if they vanish there (`M_E = 0`, the round input of Lemma 11), `b ≡ 0` and the fit
-`⟨c(a, |b|)⟩ = ū` gives `a = ū`. (iii) Lemma 10 (`lem:apriori`) at a fixed point, from the raw
-`eq:crit2` bound with the constants `C₂ = 6000`, `C₁ = 700` of Lemma 9 and no sky-constant moment
-bound: let `b` be a `C²` tangent field whose `div b`, `curl b` are differentiable sources
-`S_d(x, b(x))`, `S_c(x, b(x))` with frame derivatives bounded by `C_E`, with subcritical impacts,
-`⟨c⟩ = ū > 0`, `⟨1/L⟩ζ = ⟨(𝒯⁺ - 1)/L⟩` (the three averaged quantities integrable), the pointwise
-`eq:crit2` bound, and at the maxima of `|b|` the trace source
-`div b = 2(1 + Re ζ)/L - (∫K s/(DL) + m) + err` (`m ≥ 0`, `|err| ≤ C_E`); then
-`ū ≤ a ≤ A_* = max(3C_E, ū + 18C_E²/ū)`, `|ζ| ≤ Z_* = 1 + 6·10⁴e⁹ + 1400e⁹C_E/ū`,
-`|b| ≤ 3C_E` and `Δ_c(a, |b|) ≥ δ_* = min(10⁻³, e^{-(3(1 + Z_*) + 128C_E/ū)}) > 0` in every
-direction: the constants depend only on `ū` and `C_E`. (iv) Lemma 11: at zero impact
-`𝒯₀⁺(a) = 1 + (ū - a)/(2a)` and `𝒮₀ = (1 + ζ - 𝒯₀⁺)/L = 0` (with `ζ = (ū - a)/(2a)`) for every
-`a > 0`; along the joint variation `(ū + εȧ, |εḋ|)`, `c - ū` has derivative `ȧ` and `𝒮₀` has
-derivative `0`; at fixed `a = ū`, the impact derivatives of `𝒯₀⁺(ū, |εḋ|)` and `L(ū, |εḋ|)` are
-`0` (along the joint variation they are `-ȧ/(2ū)` and `-ȧ/(2ū²)`). These are the directional
-derivatives behind `D(Id - 𝓕₀)(ū, 0) = Id`. (v) The solution operator of Theorem 12: the
-spherical Green operator `G f(x) = ∫ f(y) K(x, y) dσ(y)/(4π)` is a compact linear map
-`C⁰(𝕊²) → C⁰(𝕊², ℝ³)` with `‖G‖ ≤ 4` and tangent values; it gains half a derivative,
-`|G f(x) - G f(x')| ≤ 14‖f‖_{C⁰}|x - x'|^{1/2}` (the first step of the Schauder bootstrap); and it
-inverts the spherical divergence with curl-free output on every source: for every `k ≥ 1` and
-every ambient `Cᵏ` function `F`, `G(F|_{𝕊²})` is the trace of an ambient `Cᵏ` tangent field `B`
-with `div_S B = F - ⟨F⟩` and `curl_S B = 0` at every sky point (`F` is continuous, so its sky mean
-is a genuine integral). On `ℓ = 1` the field is explicit: `G(w·y)` is the trace of
-`B_w(x) = -(w - (w·x)x)/2`, `div_S B_w = w·n`, `curl_S B_w = 0`. -/
+/-- Lemmas 10–11 for finite families of moving seams. D + ∑ (T − s)₊ E is the perturbation of the adjugate coframe from (s + u) Id. -/
+def SkyContinuation : Prop := ∀ (n : ℕ) (u : V3 → ℝ) (D : ℝ × V3 → V3 →L[ℝ] V3) (T : Fin n → V3 → ℝ) (E : Fin n → ℝ → V3 → V3 →L[ℝ] V3),
+    ContDiff ℝ 2 u → (∀ x, x ⬝ᵥ x = 1 → 0 < u x) → ContDiff ℝ 2 D →
+    (∀ K : Set V3, IsCompact K → ∃ B : ℝ, ∀ s : ℝ, 0 ≤ s → ∀ x ∈ K, ‖D (s,x)‖ ≤ B ∧ ‖fderiv ℝ (fun y => D (s,y)) x‖ ≤ B ∧
+      ∀ a b : V3, ‖a‖ ≤ 1 → ‖b‖ ≤ 1 → ‖fderiv ℝ (fderiv ℝ (fun y => D (s,y))) x a b‖ ≤ B) →
+    (∀ i, ContDiff ℝ 2 (T i) ∧ (∀ x, x ⬝ᵥ x = 1 → 0 < T i x) ∧ ContDiff ℝ 2 (E i).uncurry) →
+    let X := ℝ × C(Sph,E3); let p := fun x : Sph => WithLp.ofLp (x:E3); let U := ∫ x, u (p x) ∂sphProb; let Ω := {z : X | 0 < z.1 ∧ ∀ x, ‖z.2 x‖ < 3 * Real.sqrt 3 / 2 * z.1}
+    ∃ F : ℝ → X → X, ContDiffOn ℝ 1 F.uncurry (univ ×ˢ Ω) ∧ HasFDerivAt (F 0) (0 : X →L[ℝ] X) (U,0) ∧
+      (∀ z ∈ Ω, F 0 z = z ↔ z = (U,0)) ∧ (∀ l A r : ℝ, 0 < l → 0 ≤ r → r < 27/4 → ∃ K, IsCompact K ∧
+        ∀ t ∈ Icc (0:ℝ) 1, ∀ z : X, z.1 ∈ Icc l A → (∀ x, ‖z.2 x‖^2 ≤ r*z.1^2) → F t z ∈ K) ∧
+      ∃ A r Z : ℝ, 0 < r ∧ r < 27/4 ∧ ∀ t ∈ Icc (0:ℝ) 1, (∃ z ∈ Ω, F t z = z) ∧ ∀ z ∈ Ω,
+        let c := fun x => intercept z.1 ‖z.2 x‖; let L := fun x => Lker z.1 ‖z.2 x‖; let C := ∫ x, c x ∂sphProb
+        let w := fun (x : Sph) (s : ℝ) => let a := z.1; let d := ‖z.2 x‖; let b := WithLp.ofLp (z.2 x); let y := p x
+          let M := D (s,y) + ∑ i, max 0 (T i y - s) • E i s y; let R := Function.invFun (fun R => travel a d (max (20*a/21) R)) s
+          let k := a/R^3; let h := 3*a*rayD a d R*lker a d R/R^4; (k*divA M y + h*(M b ⬝ᵥ b), k*(-curlA M y) + h*(-(M b ⬝ᵥ (y ⨯₃ b))))
+        let q := fun x => (U + t*(u (p x)-U) - c x,0) + (t / (2*L x)) • ∫ s in Ioi (0:ℝ), w x s
+        let ζ := (∫ x, 1/L x ∂sphProb)⁻¹ • ∫ x, q x ∂sphProb; let g := fun x => (2:ℝ) • ((1/L x) • ζ - q x)
+        let G := fun (i : ℝ × ℝ → ℝ) (x : Sph) => ∫ y : Sph, i (g y) • greenK x y ∂sphProb
+        (∀ x, IntegrableOn (w x) (Ioi 0) ∧ 0 < L x) ∧ Continuous q ∧ Continuous c ∧ Continuous L ∧
+        (F t z).1 = z.1 - C + U ∧ (∀ x, (F t z).2 x = G Prod.fst x + WithLp.toLp 2 (p x ⨯₃ WithLp.ofLp (G Prod.snd x))) ∧
+        (F t z = z → z.1 ∈ Ico U A ∧ ‖z.2‖^2 ≤ r*z.1^2 ∧ ‖ζ‖ ≤ Z*t) ∧
+        (F t z = z ↔ C = U ∧ ∃ b : V3 → V3, ContDiff ℝ 2 b ∧ ∀ x : Sph, WithLp.toLp 2 (b (p x)) = z.2 x ∧ b (p x) ⬝ᵥ p x = 0 ∧ (divA b (p x),curlA b (p x)) = g x)
+
+private theorem sky_continuation : SkyContinuation := by
+  intro n u D T E hu hp hD hb hT
+  rw [sphProb_eq]
+  exact NullPenrose.ShearedFit.RN.BanachFit.SkyInput.continuation
+    ⟨u,hu,hp,⟨⟨D,hD,hb⟩,n,fun i => ⟨T i,E i,(hT i).1,(hT i).2.1,(hT i).2.2⟩⟩⟩
+/-- Global conformal relabeling for every positive tangential metric on the sphere. -/
+def GlobalUniformization : Prop :=
+  ∀ k : ℕ, 1 ≤ k → ∀ q : V3 → V3 →L[ℝ] V3, ContDiff ℝ (k+5 : ℕ) q →
+    (∀ x, x ⬝ᵥ x = 1 → ∀ u v, u ⬝ᵥ x = 0 → v ⬝ᵥ x = 0 → q x u ⬝ᵥ v = q x v ⬝ᵥ u) →
+    (∀ x, x ⬝ᵥ x = 1 → ∀ u, u ⬝ᵥ x = 0 → u ≠ 0 → 0 < q x u ⬝ᵥ u) →
+    ∃ φ : V3 → V3, ContDiff ℝ (k+2 : ℕ) φ ∧ Set.BijOn φ {x | x ⬝ᵥ x = 1} {x | x ⬝ᵥ x = 1} ∧
+      ∀ x, x ⬝ᵥ x = 1 → ∃ c : ℝ, 0 < c ∧ ∀ u v : V3, u ⬝ᵥ x = 0 → v ⬝ᵥ x = 0 →
+        q (φ x) (fderiv ℝ φ x u) ⬝ᵥ fderiv ℝ φ x v = c * (u ⬝ᵥ v)
+/-- **Non-zonal uniformization of the sphere (Lemma 13, Hölder scale).**
+A small symmetric perturbation of the round metric admits a normalized
+exponential uniformization `F(Y)` by an orientation-preserving diffeomorphism.
+`B` bounds the supremum and the Hölder seminorm in chord distance for the
+function and each partial derivative of its radial extension through order `k`.
+The displacement is perpendicular in round L² to all six conformal Killing
+fields. We compare radial extensions, whose derivatives kill the normal.
+The uniformization is unique on the sphere in a fixed neighborhood. -/
+def ClassicalUniformization : Prop :=
+    ∀ α : Ioo (0:ℝ) 1, ∀ k : ℕ,
+    let μ := sphProb
+    let p : Sph → V3 := fun x => WithLp.ofLp (x : E3)
+    let P (x : Sph) (u : V3) := u - (p x ⬝ᵥ u) • p x
+    let R (q : E3) : Sph :=
+      if h : q = 0 then
+        ⟨WithLp.toLp 2 (nS 0 0), by
+          rw [mem_sphere_zero_iff_norm]
+          simp [EuclideanSpace.norm_eq, nS, Fin.sum_univ_three]⟩
+      else ⟨‖q‖⁻¹ • q, by
+        rw [mem_sphere_zero_iff_norm, norm_smul, norm_inv, Real.norm_of_nonneg (norm_nonneg _),
+          inv_mul_cancel₀ (norm_ne_zero_iff.mpr h)]⟩
+    let D (f : Sph → ℝ) (i : Fin 3) (x : Sph) :=
+      fderiv ℝ (fun q => f (R q)) x (WithLp.toLp 2 (Pi.single i 1))
+    let B := Nat.rec (motive := fun _ => ℝ → (Sph → ℝ) → Prop)
+      (fun r f => (∀ x, ‖f x‖ ≤ r) ∧ ∀ x y, ‖f x - f y‖ ≤ r * ‖(x : E3) - y‖ ^ α.val)
+      (fun _ b r f => b r f ∧ ContDiffOn ℝ 1 (fun q => f (R q)) {q | q ≠ 0} ∧
+        ∀ i, b r (D f i)) k
+    let F (Y : V3 → V3) (q : V3) :=
+      let R := Real.sqrt (Y q ⬝ᵥ Y q)
+      Real.cos R • q + Real.sinc R • Y q
+    let fits (r : ℝ) (h : Sph → V3 →L[ℝ] V3) (a : Sph → ℝ) (Y : V3 → V3) :=
+      B r a ∧
+      (∀ x, ContDiffAt ℝ 1 Y (p x) ∧ p x ⬝ᵥ Y (p x) = 0 ∧ fderiv ℝ Y (p x) (p x) = 0) ∧
+      (∀ i, B r (fun x => Y (p x) i)) ∧
+      (∀ i j, B r (fun x => fderiv ℝ Y (p x) (Pi.single j 1) i)) ∧
+      (∀ ω w : V3, ∫ x, Y (p x) ⬝ᵥ (ω ⨯₃ p x + (w - (w ⬝ᵥ p x) • p x)) ∂μ = 0) ∧
+      ∀ x u v, p x ⬝ᵥ u = 0 → p x ⬝ᵥ v = 0 →
+        h x u ⬝ᵥ v = Real.exp (2 * a x) *
+          (fderiv ℝ (F Y) (p x) u ⬝ᵥ fderiv ℝ (F Y) (p x) v)
+    ∃ ε > 0, ∃ C > 0, ∃ δ > 0, ∀ r : ℝ, 0 ≤ r → r < ε →
+      ∀ h : Sph → V3 →L[ℝ] V3, (∀ x, h x (p x) = 0) →
+      (∀ x u v, h x u ⬝ᵥ v = h x v ⬝ᵥ u) →
+      (∀ i j, B r (fun x => h x (Pi.single j 1) i - P x (Pi.single j 1) i)) →
+      ∃ a : Sph → ℝ, ∃ Y : V3 → V3,
+        fits (C * r) h a Y ∧ fits δ h a Y ∧
+        (∀ x, ContDiffAt ℝ (k+1 : ℕ) (F Y) (p x)) ∧
+        (∃ φ : Sph ≃ₜ Sph, ∃ G : V3 → V3, ContDiff ℝ (k+1 : ℕ) G ∧
+          (∀ x, p (φ x) = F Y (p x)) ∧ ∀ x, p (φ.symm x) = G (p x)) ∧
+        (∀ x u v, u ⬝ᵥ u = 1 → v ⬝ᵥ v = 1 → u ⬝ᵥ v = 0 → u ⨯₃ v = p x →
+          0 < fderiv ℝ (F Y) (p x) u ⬝ᵥ (fderiv ℝ (F Y) (p x) v ⨯₃ F Y (p x))) ∧
+        ∀ b Z, fits δ h b Z → b = a ∧ ∀ x, Z (p x) = Y (p x)
+
+/-- The sky equation and continuation estimates. ClassicalUniformization gives the
+non-zonal near-round chart. The identity for divergence, curl and Jacobian leads
+to Bochner's maximum principle. The impact estimates of Lemma 10 use uniform
+constants at a fixed point. The remaining clauses give the full continuation,
+the compact Green operator, its divergence and curl, and its Hölder bound. -/
 theorem sky_fit_apriori_and_degree_one :
+    GlobalUniformization ∧ ClassicalUniformization ∧
     (∀ (a : ℝ) (b : V3 → V3), 0 < a → ContDiff ℝ 2 b →
       (∀ x : V3, x ⬝ᵥ x = 1 → b x ⬝ᵥ x = 0) →
       (∀ θ φ, b (nS θ φ) ⬝ᵥ b (nS θ φ) < (3 * Real.sqrt 3 / 2 * a) ^ 2) →
@@ -356,42 +421,7 @@ theorem sky_fit_apriori_and_degree_one :
       (ME = 0 → ∀ a ubar : ℝ,
         ∫ ω, intercept a (Real.sqrt (b (nS ω.1 ω.2) ⬝ᵥ b (nS ω.1 ω.2))) ∂skyProb = ubar →
           (∀ x : V3, x ⬝ᵥ x = 1 → b x = 0) ∧ a = ubar)) ∧
-    (∀ (ubar CE a mkm err : ℝ) (b : V3 → V3) (Sd Sc : V3 × V3 → ℝ) (ζ : ℂ) (T : ℝ × ℝ → ℂ),
-      let d : ℝ × ℝ → ℝ := fun ω => Real.sqrt (b (nS ω.1 ω.2) ⬝ᵥ b (nS ω.1 ω.2))
-      let Z : ℝ := 1 + 10 * Real.exp 9 * 6000 + 2 * Real.exp 9 * 700 * CE / ubar
-      ContDiff ℝ 2 b → (∀ x : V3, x ⬝ᵥ x = 1 → b x ⬝ᵥ x = 0) →
-      (∀ p, DifferentiableAt ℝ Sd p) → (∀ p, DifferentiableAt ℝ Sc p) →
-      (∀ x : V3, x ⬝ᵥ x = 1 → divA b x = Sd (x, b x) ∧ curlA b x = Sc (x, b x)) →
-      (∀ x e₁ e₂ : V3, x ⬝ᵥ x = 1 → e₁ ⬝ᵥ e₁ = 1 → e₂ ⬝ᵥ e₂ = 1 → e₁ ⬝ᵥ e₂ = 0 →
-        e₁ ⨯₃ e₂ = x → ∀ t : ℝ, 0 ≤ t →
-        |fderiv ℝ Sd (x, t • e₁) (e₁, -t • x)| + |fderiv ℝ Sc (x, t • e₁) (e₂, 0)| +
-          |fderiv ℝ Sd (x, t • e₁) (0, t • e₂)| + |fderiv ℝ Sc (x, t • e₁) (0, t • e₂)| ≤ CE) →
-      0 ≤ CE → 0 < a →
-      (∀ x : V3, x ⬝ᵥ x = 1 → Real.sqrt (b x ⬝ᵥ b x) < 3 * Real.sqrt 3 / 2 * a) → 0 < ubar →
-      Measurable (fun ω => intercept a (d ω)) → Integrable (fun ω => intercept a (d ω)) skyProb →
-      Integrable (fun ω => 1 / Lker a (d ω)) skyProb →
-      Integrable (fun ω => (T ω - 1) / (Lker a (d ω) : ℂ)) skyProb →
-      ∫ ω, intercept a (d ω) ∂skyProb = ubar →
-      ((∫ ω, 1 / Lker a (d ω) ∂skyProb : ℝ) : ℂ) * ζ =
-        ∫ ω, (T ω - 1) / (Lker a (d ω) : ℂ) ∂skyProb →
-      (∀ ω, ‖(T ω - 1) / (Lker a (d ω) : ℂ)‖ ≤
-        1 / Lker a (d ω) + (6000 * a * critLog a (d ω) + 700 * CE)) →
-      (∀ x₀ : V3, x₀ ⬝ᵥ x₀ = 1 → (∀ x : V3, x ⬝ᵥ x = 1 → b x ⬝ᵥ b x ≤ b x₀ ⬝ᵥ b x₀) →
-        let d₀ : ℝ := Real.sqrt (b x₀ ⬝ᵥ b x₀)
-        divA b x₀ = 2 * (1 + ζ.re) / Lker a d₀ -
-          ((∫ R in Ioi a, Kker a d₀ R * travel a d₀ R / (rayD a d₀ R * Lker a d₀)) + mkm) + err) →
-      0 ≤ mkm → |err| ≤ CE →
-      ubar ≤ a ∧ a ≤ max (3 * CE) (ubar + 18 * CE ^ 2 / ubar) ∧ ‖ζ‖ ≤ Z ∧
-        ∀ ω, d ω ≤ 3 * CE ∧
-          min (1 / 1000) (Real.exp (-(3 * (1 + Z) + 128 * CE / ubar))) ≤ critGap a (d ω)) ∧
-    (∀ ubar : ℝ, 0 < ubar → ∀ adot ddot : ℝ,
-      let T : ℝ → ℝ → ℝ := fun a d => Tcof a d (fun _ => ubar) (fun _ => ubar)
-      let S : ℝ → ℝ → ℝ := fun a d => (1 + (ubar - a) / (2 * a) - T a d) / Lker a d
-      (∀ a : ℝ, 0 < a → T a 0 = 1 + (ubar - a) / (2 * a) ∧ S a 0 = 0) ∧
-        HasDerivAt (fun ε => intercept (ubar + ε * adot) |ε * ddot| - ubar) adot 0 ∧
-        HasDerivAt (fun ε => T ubar |ε * ddot|) 0 0 ∧
-        HasDerivAt (fun ε => Lker ubar |ε * ddot|) 0 0 ∧
-        HasDerivAt (fun ε => S (ubar + ε * adot) |ε * ddot|) 0 0) ∧
+    SkyContinuation ∧
     ∃ G : C(Sph, ℝ) →L[ℝ] C(Sph, E3), IsCompactOperator G ∧ ‖G‖ ≤ 4 ∧
       (∀ (f : C(Sph, ℝ)) (x : Sph), Integrable (fun y : Sph => f y • greenK x y) sphProb ∧
         G f x = ∫ y, f y • greenK x y ∂sphProb) ∧
@@ -407,7 +437,15 @@ theorem sky_fit_apriori_and_degree_one :
       ∀ w : V3, (∀ f : C(Sph, ℝ), (∀ y, f y = w ⬝ᵥ WithLp.ofLp (y : E3)) →
           ∀ x, WithLp.ofLp (G f x) = greenB w (WithLp.ofLp (x : E3))) ∧
         ∀ θ φ, divS (greenB w) θ φ = w ⬝ᵥ nS θ φ ∧ curlS (greenB w) θ φ = 0 := by
-  refine ⟨fun a b ha hb htan hsub => ?_, fun b ME hb htan hME => ?_, ?_, ?_, ?_⟩
+  refine ⟨fun _ hk _ hq hs hp => NullPenrose.Uniformization.Global.uniformization hk hq ⟨hs,hp⟩,
+    ?_, ?_⟩
+  · unfold ClassicalUniformization
+    intro α k
+    rw [sphProb_eq]
+    have h := NullPenrose.Uniformization.Sky.lemma13_classical α k
+    rw [NullPenrose.Uniformization.Sky.classic_rec] at h
+    exact h
+  refine ⟨fun a b ha hb htan hsub => ?_, fun b ME hb htan hME => ?_, sky_continuation, ?_⟩
   · intro F
     exact ⟨NullPenrose.SphereCalculus.integrable_skyProb
       (NullPenrose.SkyDivergence.continuous_div_sky ha hb hsub).continuousOn,
@@ -427,18 +465,7 @@ theorem sky_fit_apriori_and_degree_one :
       exact NullPenrose.Schwarzschild.intercept_zero a
     rw [integral_congr_ae (Eventually.of_forall hpt)] at hfit
     simpa using hfit
-  · intro ubar CE a mkm err b Sd Sc ζ T d Z hb htan hSd hSc hfix hCE hCE0 ha hsub hu hm hc hL hT
-      hfit hhom hcrit htrace hmk herr
-    obtain ⟨h1, h2, h3, h4, h5⟩ := NullPenrose.Lemma10Uniformity.fixed_point_apriori_from_raw_crit2
-      hb htan hSd hSc (fun x hx => (hfix x hx).1) (fun x hx => (hfix x hx).2)
-      (fun x hx e₁ e₂ hF t ht => hCE x e₁ e₂ hx hF.hu hF.hv hF.huv hF.hx t ht) hCE0 ha hsub hu
-      hm hc hL hT hfit hhom hcrit htrace hmk herr
-    exact ⟨h1, h2, h3, fun ω => ⟨h4 ω, h5 ω⟩⟩
-  · intro ubar hu adot ddot T S
-    exact ⟨fun a ha => ⟨(NullPenrose.DelayAndDegree.T0plus_zero a ubar).trans
-        (NullPenrose.DelayAndDegree.roundT_eq ha ubar),
-        NullPenrose.DelayAndDegree.S0_zero ha ubar⟩,
-      NullPenrose.DelayAndDegree.degree_one_full hu adot ddot⟩
+
   · refine ⟨NullPenrose.SphereGreenOperator.greenOp,
       NullPenrose.SphereGreenOperator.greenOp_isCompact,
       NullPenrose.SphereGreenOperator.norm_greenOp_le, fun f x => ⟨?_, ?_⟩,
@@ -600,22 +627,9 @@ private theorem fderiv_eq_zero_of_vanish {b : V3 → V3} (hb : ContDiff ℝ 1 b)
       (Eventually.of_forall fun t => hz _ (NullPenrose.SphereCalculus.gc_unit hx he hxe t))
   exact h1.unique h2
 
-/-- **Theorem 12 and Theorem 8 for round generators, with Schwarzschild rigidity.** Throughout,
-the integration constant `C` is continuous in `(θ, φ)` and `p₀ ≥ 0` is continuous on the closed
-rectangle `skyRect = [0, π] × [0, 2π]` (both continuity hypotheses are used: without them the sky
-energy can diverge); `2𝓔_* = ⟨u + r_i²p₀ + ∫_0^∞ |w|²⟩` is the energy of `eq:flat` (`r_i = u`)
-and `a∘ = ⟨u²⟩^{1/2}`. (i) Given a fit: for every fitted triple (`RoundFit`, at an arbitrary
-subcritical impact field) the current energy `∫_0^∞ |w|²` converges on every ray, the intercept and
-the sky integrands are integrable, `2𝓔_* ≥ a∘`, and equality forces the Schwarzschild data:
-`a = a∘`, `ζ = 0`, `b ≡ 0` on `𝕊²`, `u ≡ a∘`, and `p₀ = 0`, `C = 0`, `w ≡ 0` on every ray of
-`skyRect`. (ii) With no fit assumed (Theorem 12 and Theorem 8): for every ambient `C²` delay
-`u > 0` on `𝕊²`, of arbitrary amplitude (no smallness, no a priori bound, no regularity hypothesis
-on the fit), a fitted triple `(a, b, ζ = 0)` exists, with a `C²` tangent subcritical impact field
-`b`, `curl_S b = 0` and an integrable intercept; the current energy converges on every ray, the
-sky integrands are integrable, `2𝓔_* ≥ a∘`, and `2𝓔_* = a∘` holds **if and only if** `u ≡ a∘`
-and `p₀ = 0`, `C = 0`, `w ≡ 0` on every ray of `skyRect`. (iii) The fit is genuinely nonlinear and
-at nonzero impact: for the large-amplitude delay `u(x) = 1 + x₃/2` (fitted triples exist by (ii)),
-every fitted triple has an impact field `b` that does not vanish identically on `𝕊²`. -/
+/-- Theorem 12 and Theorem 8 for round generators. The fitting equations have
+a subcritical solution for every positive C² delay. Every fit gives the bound,
+and equality is equivalent to the stated Schwarzschild data. -/
 theorem round_generator_penrose :
     (∀ (a : ℝ) (b : V3 → V3) (u : V3 → ℝ) (ζ : ℂ) (Cv : ℝ × ℝ → V3) (p₀ : ℝ × ℝ → ℝ),
       RoundFit a b u ζ → Continuous Cv → (∀ ω, 0 ≤ p₀ ω) → ContinuousOn p₀ skyRect →
@@ -772,9 +786,8 @@ def ShearedFit (a : ℝ) (ζ : ℂ) (T u : ℝ × ℝ → ℝ) (α α₁ α₂ �
   Integrable (fun ω => shearDet α β ω 0 * p₀ ω) skyProb ∧
   Integrable (fun ω => ∫ s in Ioi (0:ℝ), (‖w ω s‖ ^ 2 + shearDet α β ω s * e ω s)) skyProb
 
-/-- Every library `ShearCone` whose current energy converges on each ray is a `ShearedFit`. -/
-private theorem shearedFit_of_cone (C : NullPenrose.GeneralCoframeReduction.ShearCone)
-    (hint : ∀ ω, IntegrableOn (fun s => ‖C.w ω s‖ ^ 2 + (C.ray ω).ρ s * C.e ω s) (Ioi 0)) :
+/-- Every library `ShearCone` is a `ShearedFit`, including the radial energy bound. -/
+private theorem shearedFit_of_cone (C : NullPenrose.GeneralCoframeReduction.ShearCone) :
     ShearedFit C.a C.ζ (fun ω => (C.ray ω).T) (fun ω => (C.ray ω).u) (fun ω => (C.ray ω).α)
       (fun ω => (C.ray ω).α₁) (fun ω => (C.ray ω).α₂) (fun ω => (C.ray ω).β)
       (fun ω => (C.ray ω).β₁) (fun ω => (C.ray ω).β₂) (fun ω => (C.ray ω).j) C.e C.p0 C.w
@@ -783,7 +796,7 @@ private theorem shearedFit_of_cone (C : NullPenrose.GeneralCoframeReduction.Shea
     (C.ray ω).hα₂, (C.ray ω).hβ, (C.ray ω).hβc, (C.ray ω).hβ₁c, (C.ray ω).hβ₂,
     (C.ray ω).hαtail, (C.ray ω).hβtail, (C.ray ω).hβ₁tail,
     fun s hs => sub_pos.2 ((C.ray ω).hdet s hs), (C.ray ω).hcof, (C.ray ω).htwist,
-    (C.ray ω).hjc, (C.ray ω).hj0, (C.ray ω).hjtail, C.he ω, C.hcone ω, C.fit_plus ω, hint ω⟩,
+    (C.ray ω).hjc, (C.ray ω).hj0, (C.ray ω).hjtail, C.he ω, C.hcone ω, C.fit_plus ω, C.int_radial ω⟩,
     ?_, C.int_u, C.int_ri, C.int_p0, C.int_Cm⟩
   have h := C.fit_mean
   rw [NullPenrose.Schwarzschild.intercept_zero, MeasureTheory.integral_const] at h
@@ -795,8 +808,8 @@ profile `m = (1 - s)₊`, `φ = s + u - μm²` with amplitude `μ = κ|b|²`; th
 `A_p(a, y) = ∫_0^∞ k(R(s))m² ds` along the comparison ray of squared impact `y` (`R` the inverse
 of the travel time on `R > a/2`); and the current `𝔴 = (rφ)⁻¹(C + (2φ(0) - φ)∇u + (φm² - 2P)Λ)`,
 `r = (φ(s + u))^{1/2}`, `P = ∫_0^s φ'm²`, `Λ = κ⟨Db(Jb), Jb⟩|b|⁻²b`,
-`Jb = ⟨b, e_θ⟩e_φ - ⟨b, e_φ⟩e_θ`, the solution of `eq:transport` for this generator with
-constant `C`. -/
+`Jb = ⟨b, e_θ⟩e_φ - ⟨b, e_φ⟩e_θ`. The projection along `b` enters the scalar exchange
+identity. The witness below chooses `C = b` on the sphere. -/
 def shM (s : ℝ) : ℝ := max (1 - s) 0
 def shPhi (u μ s : ℝ) : ℝ := s + u - μ * shM s ^ 2
 def shAp (a y : ℝ) : ℝ :=
@@ -870,35 +883,708 @@ private theorem Ap_eq_shAp {a y : ℝ} (hy : 0 ≤ y) :
   rw [rayY_eq hy]
   rfl
 
-/-- **Theorem 8 for arbitrary shear at zero impact.** For a fitted sheared one-break cone
-(`ShearedFit`, whose hypotheses include the continuity of the null energy `j` on the closed
-interval `[0, T]` of every ray) and `p₀ ≥ 0`, the moment `𝒯⁺` converges on every ray and
-`2𝓔_* = ⟨u + r_i²p₀ + ∫_0^∞ (|w|² + r²e)⟩ ≥ a∘ = ⟨r_i²⟩^{1/2}`, and equality forces `a = a∘` and
-`ζ = 0` (this is the rigidity proved here for sheared cones; the full Schwarzschild rigidity
-`b ≡ 0`, `u ≡ a∘`, `p₀ = C = w = 0` is the round-generator statement of
-`round_generator_penrose`). Non-vacuity with genuine shear: a fitted vacuum cone
-(`j = e = J_m = 0`, `w = 0`, `p₀ = 0`) whose shear jumps at the break (`β'(T⁻) ≠ 0 = β'(T⁺)`) has
-`a∘² = 3/4` and `2𝓔_* = 1`, so the inequality is strict. Non-vacuity with non-constant delay: a
-fitted cone (`u = 1 + cos θ/8`, the coframe `diag(α - m/4, α + m/4)`, `m = (1 - s)₊`, of
-`ZeroImpactWitness`) has `u` non-constant on the sky rectangle, shear `β(0) ≠ 0` in every
-direction, a current `w` that is nonzero at some sky point of `skyRect` and level `s ≥ 0`,
-`ζ = -1/16` and `a∘ < 2𝓔_*`. Beyond zero impact, with every per-ray identity derived: a cone with
-the sheared generator `E = diag(φ, s + u)`, `φ = s + u - μm²`, in the frame adapted to a `C²`
-tangent subcritical impact field `b` (`ShearedComplete`, which proves Theorem 8 for this whole
-class) solves both fitting equations (for this generator `eq:moment` gives
-`M⁺ = L(div b/2 + u - c + i curl b/2) - μA_p/2`) with `b ≠ 0`, shear `μ ≠ 0` at a point of
-`skyRect`, `ζ ≠ 0`, a continuous tangent `C` and a current `𝔴` that is nonzero at a point of
-`skyRect` and a level `s ≥ 0`, whose current energy converges, and has
-`a∘ = ⟨r_i²⟩^{1/2} < 2𝓔_* = ⟨u + ∫_0^∞ |𝔴|²⟩` (`r_i² = φ(0)u`). This cone is not vacuum: since
-`tr(E''E⁻¹) = -2μ/φ` before the break, it carries the null matter `j = μ/φ ≥ 0` (positive where
-`μ ≠ 0`, `s < 1`), with vanishing transverse matter `e = 0` and `p₀ = 0`. -/
+/-- Ambient gradient, spherical Laplacian and projected gradient. -/
+def gradA (f : V3 → ℝ) (x : V3) : V3 := fun i => fderiv ℝ f x (Pi.single i 1)
+def lapS (f : V3 → ℝ) (θ φ : ℝ) : ℝ := divS (gradA f) θ φ - 2 * (gradA f (nS θ φ) ⬝ᵥ nS θ φ)
+def tgradA (f : V3 → ℝ) (x : V3) : V3 := gradA f x - (gradA f x ⬝ᵥ x) • x
+
+namespace FiniteCut
+
+abbrev B := ℝ × V3
+abbrev Lin := V3 →L[ℝ] V3
+abbrev Field := B → Lin
+abbrev Sky := ℝ × ℝ
+def n (ω : Sky) := nS ω.1 ω.2
+def U (ω : Sky) : Fin 2 → V3 := ![eθ ω.1 ω.2, eφ ω.1 ω.2]
+def project (ω : Sky) (v : V3) : Fin 2 → ℝ := fun i => v ⬝ᵥ U ω i
+def block (ω : Sky) (A : Lin) : M2 := Matrix.of fun i j => A (U ω j) ⬝ᵥ U ω i
+def g (q : Field) (ω : Sky) (s : ℝ) := block ω (q (s,n ω))
+def inv₂ (A : M2) := A.det⁻¹ • (!![A 1 1, -A 0 1; -A 1 0, A 0 0] : M2)
+def dr {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] (f : B → F) (z : B) :=
+  fderiv ℝ f z (1,0)
+def proj (x v : V3) := v - (v ⬝ᵥ x) • x
+def πx (x : V3) : Lin := ContinuousLinearMap.id ℝ V3 - (LinearMap.toContinuousLinearMap
+  { toFun := fun v => v ⬝ᵥ x, map_add' := fun _ _ => add_dotProduct _ _ _,
+    map_smul' := fun _ _ => smul_dotProduct _ _ _ } : V3 →L[ℝ] ℝ).smulRight x
+def tang (x : V3) (M : Lin) := (πx x).comp (M.comp (πx x))
+def tr (x : V3) (M : Lin) : ℝ := (∑ i, M (Pi.single i 1) i) - M x ⬝ᵥ x
+def adj (x : V3) (M : Lin) := tang x (tr x M • ContinuousLinearMap.id ℝ V3 - M)
+/-- Area density relative to the round metric. -/
+def area (q : Field) (z : B) :=
+  let A := tang z.2 (q z)
+  √(((tr z.2 A)^2 - tr z.2 (A.comp A))/2)
+/-- Adjugate of the positive square-root coframe, connection flux and Gauss curvature. -/
+def C (q : Field) (z : B) :=
+  let r := area q z
+  adj z.2 ((1 / √(tr z.2 (q z) + 2*r)) • tang z.2 (q z + r • ContinuousLinearMap.id ℝ V3))
+def H (q : Field) (z : B) : V3 :=
+  let d : V3 := fun i => tr z.2 (((fderiv ℝ (C q) z).comp
+    (ContinuousLinearMap.inr ℝ ℝ V3)).flip (Pi.single i 1))
+  (1 / area q z) • proj z.2 (C q z (proj z.2 d))
+/-- Round divergence of an angular field. -/
+def div (w : B → V3) (s : ℝ) (ω : Sky) :=
+  fderiv ℝ w (s,n ω) (0,eθ ω.1 ω.2) ⬝ᵥ eθ ω.1 ω.2 +
+  fderiv ℝ w (s,n ω) (0,eφ ω.1 ω.2) ⬝ᵥ eφ ω.1 ω.2
+def K (q : Field) (s : ℝ) (ω : Sky) := (1 - div (H q) s ω) / area q (s,n ω)
+/-- Raised connection multiplied by the area density. -/
+def J (q : Field) (W : B → V3) (z : B) := (1 / area q z) • adj z.2 (q z) (W z)
+/-- Angular derivative of the tangential metric in a round frame. -/
+def jet (q : Field) (ω : Sky) (s : ℝ) (i : Fin 2) :=
+  block ω (fderiv ℝ (fun y => tang y (q (s,y))) (n ω) (U ω i))
+/-- A family of positive two-metrics, with terminal graph and affine gauge.
+Only the restriction of q to tangent vectors enters the construction.
+The trace condition at the graph is equivalent to θ(T)=2/R. -/
+structure Sheet where
+  T : V3 → ℝ
+  R : V3 → ℝ
+  q : Field
+  time : ContDiff ℝ 3 T
+  size : ContDiff ℝ 2 R
+  smooth : ContDiff ℝ 4 q
+  hT : ∀ x, x ⬝ᵥ x = 1 → 0 < T x
+  hR : ∀ x, x ⬝ᵥ x = 1 → 0 < R x
+  symmetric : ∀ ω, ∀ s ∈ Icc 0 (T (n ω)), (g q ω s)ᵀ = g q ω s
+  det_pos : ∀ ω, ∀ s ∈ Icc 0 (T (n ω)), 0 < (g q ω s).det
+  tr_pos : ∀ ω, ∀ s ∈ Icc 0 (T (n ω)), 0 < Matrix.trace (g q ω s)
+  graph : ∀ ω, g q ω (T (n ω)) = R (n ω)^2 • (1 : M2)
+  normalized : ∀ ω, Matrix.trace (g (dr q) ω (T (n ω))) =
+    4 * R (n ω)
+/-- Shape, focusing and Codazzi contractions in a round normal frame. -/
+def Sheet.optics (S : Sheet) (W : B → V3) (ω : Sky) (s : ℝ) :=
+  let z := (s,n ω)
+  let A := inv₂ (g S.q ω s)
+  let L := (1/2 : ℝ) • (A * g (dr S.q) ω s)
+  let j := -(trace ((1/2 : ℝ) • (A * g (dr (dr S.q)) ω s)) - trace (L * L)) / 2
+  let D := jet S.q ω s
+  let Γ := fun i => Matrix.of fun b c => (∑ a, A b a * (D i a c + D c a i - D a i c)) / 2
+  let d := fun i => A * ((1/2 : ℝ) • jet (dr S.q) ω s i - D i * L)
+  let β := fun b => (∑ i, (d i + Γ i * L - L * Γ i) i b) - trace (d b)
+  let I := project ω (dr W z) + trace L • project ω (W z) + β
+  (L, j, I)
+
+def Sheet.Dominant (S : Sheet) (W : B → V3) (e : B → ℝ) : Prop :=
+  ∀ ω, ∀ s ∈ Icc 0 (S.T (n ω)),
+    let A := inv₂ (g S.q ω s)
+    let o := S.optics W ω s
+    0 ≤ o.2.1 ∧ 0 ≤ e (s,n ω) ∧ (A *ᵥ o.2.2) ⬝ᵥ o.2.2 ≤ 4 * o.2.1 * e (s,n ω)
+
+/-- Equality in one common rest frame, expressed in the original affine levels. -/
+def Sheet.Rest (S : Sheet) (W : B → V3) (e p : B → ℝ) (a ν : ℝ) : Prop :=
+  ∃ v : V3, ∃ t : ℝ, v ⬝ᵥ v = 1 ∧ ∀ ω, ∀ s ∈ Icc 0 (S.T (n ω)),
+    let x := n ω
+    let f := Real.cosh t + Real.sinh t * (v ⬝ᵥ x)
+    let u := a / f
+    let r := s + u
+    let b := (Real.sinh t / f) • proj x v
+    let o := S.optics W ω s
+    g S.q ω s = r^2 • (1 : M2) ∧ o.1 = (1/r) • (1 : M2) ∧ proj x (W (s,x)) = (u/r) • b ∧
+      p (s,x) = (-s + (u*s/r) * (b ⬝ᵥ b) - ν*(r^3-u^3))/r^2 ∧ o.2.1 = 0 ∧ o.2.2 = 0 ∧ e (s,x) = 0
+/-- Cross-focusing equation in area-density form. -/
+def Sheet.Cross (S : Sheet) (W : B → V3) (e p : B → ℝ) (ν : ℝ) : Prop :=
+  ∀ s θ φ, s ∈ Ioo 0 (S.T (nS θ φ)) →
+    let z := (s,nS θ φ)
+    let r := area S.q z
+    HasDerivAt (fun t => area S.q (t,nS θ φ) * p (t,nS θ φ))
+      (r * (-K S.q s (θ,φ) + div (J S.q W) s (θ,φ)/r + J S.q W z ⬝ᵥ W z/r + e z - 3*ν)) s
+/-- Normal connection after graph tilt and normalization. -/
+def Sheet.Z (S : Sheet) (W : B → V3) (x : V3) :=
+  let z := (S.T x,x)
+  let k := tgradA S.T x
+  let v : V3 := fun i => dr S.q z (Pi.single i 1) ⬝ᵥ k
+  proj x (W z) - (1/(2*S.R x ^ 2)) • proj x v + (1/S.R x) • tgradA S.R x
+def Sheet.observed (S : Sheet) (W : B → V3) (p : B → ℝ) (ν : ℝ) (ω : Sky) :=
+  let x := n ω
+  let z := (S.T x,x)
+  let k := tgradA S.T x
+  let r := S.R x
+  let G := (1 - lapS (fun y => Real.log (S.R y)) ω.1 ω.2) / r^2
+  let P := p z + (lapS S.T ω.1 ω.2 + 2 * (k ⬝ᵥ W z) - k ⬝ᵥ k / r) / r^2
+  r^3 * G + r^2 * P + r * divS (S.Z W) ω.1 ω.2 + r * (S.Z W x ⬝ᵥ S.Z W x) / 3 + ν * r^3
+/-- Finite observation at the graph. The density, area radius and dipole are computed
+from the level metric, angular connection and transverse expansion. -/
+def Penrose : Prop :=
+  ∀ (S : Sheet) (W : B → V3) (e p : B → ℝ) (ν : ℝ),
+    ContDiff ℝ 1 W → Continuous e → Continuous p → S.Dominant W e →
+    (∀ x, x ⬝ᵥ x = 1 → 0 ≤ p (0,x)) → S.Cross W e p ν → 0 ≤ ν →
+    let A := fun ω => √(g S.q ω 0).det
+    let a := √(∫ ω, A ω ∂skyProb)
+    let F := S.observed W p ν
+    let V := fun ω => F ω • (WithLp.toLp 2 (n ω) : E3)
+    let D := (1 / 2 : ℝ) • ∫ ω, V ω ∂skyProb
+    let E := (∫ ω, F ω ∂skyProb) / 2
+    Integrable A skyProb ∧ 0 < a ∧ Integrable F skyProb ∧ Integrable V skyProb ∧
+      ‖D‖ < E ∧ √(‖D‖^2 + ((a + ν*a^3)/2)^2) ≤ E ∧
+      (E = √(‖D‖^2 + ((a + ν*a^3)/2)^2) ↔ S.Rest W e p a ν)
+def Sheet.metric (S : Sheet) : ShearedFit.ScreenMetric :=
+  ⟨S.T,S.R,S.q,S.time,S.size,S.smooth,S.hT,S.hR,S.symmetric,S.det_pos,S.tr_pos,S.graph,S.normalized⟩
+variable (S : Sheet)
+lemma Sheet.area_eq : area S.q = S.metric.rawVolume := rfl
+lemma Sheet.C_eq : C S.q = S.metric.rawAdj := rfl
+lemma Sheet.H_eq : H S.q = S.metric.rawFlux := by
+  funext z
+  unfold H
+  rw [S.C_eq,S.area_eq]
+  rfl
+lemma Sheet.K_eq (s : ℝ) (ω : Sky) :
+    K S.q s ω = S.metric.intrinsicGauss s ω.1 ω.2 := by
+  rw [K,S.H_eq,S.area_eq]
+  rfl
+lemma Sheet.J_eq (W : B → V3) : J S.q W = S.metric.rawJ W := rfl
+lemma Sheet.cross (W : B → V3) (e p : B → ℝ) (ν : ℝ)
+    (h : S.Cross W e p ν) : S.metric.Cross S.metric.intrinsicGauss W e p ν := by
+  intro s θ φ hs
+  have hd := h s θ φ hs
+  dsimp only at hd
+  rw [S.area_eq,S.J_eq,S.K_eq] at hd
+  exact hd
+theorem penrose : Penrose := by
+  intro S W e p ν hW he hp hd hp₀ hc hν
+  have hD : S.metric.Dominant W e := hd
+  have hC := S.cross W e p ν hc
+  exact ⟨S.metric.area_integrable, S.metric.aC_pos,
+    S.metric.energy_integrable W e p hW he hp hD hp₀ hC,
+    S.metric.dipole_integrable W e p hW he hp hD hp₀ hC,
+    S.metric.future_timelike W e p hW he hp hD hp₀ hC hν,
+    S.metric.invariant W e p hW he hp hD hp₀ hC hν,
+    S.metric.rest_iff W e p hW he hp hD hp₀ hC hν⟩
+
+/-- The same sheet compared at the proposed coefficient τ and at 1/3. -/
+def Sharp : Prop := ∀ ν τ : ℝ, 0 ≤ ν → τ < 1/3 →
+  ∃ (S : Sheet) (W : B → V3) (p : B → ℝ), ContDiff ℝ 1 W ∧ Continuous p ∧
+    S.Dominant W 0 ∧ (∀ x, x ⬝ᵥ x = 1 → p (0,x) = 0) ∧ S.Cross W 0 p ν ∧
+    (∀ ω, ∀ s ∈ Icc 0 (S.T (n ω)), (S.optics W ω s).2 = (0,0)) ∧
+    let a := √(∫ ω, √(g S.q ω 0).det ∂skyProb)
+    let F := fun ω => S.observed W p ν ω +
+      (τ - 1/3) * S.R (n ω) * (S.Z W (n ω) ⬝ᵥ S.Z W (n ω))
+    Integrable F skyProb ∧ (∫ ω, F ω ∂skyProb) < a + ν*a^3 ∧
+      a + ν*a^3 < (∫ ω, S.observed W p ν ω ∂skyProb)
+
+theorem sharp : Sharp := by
+  intro ν τ hν hτ
+  obtain ⟨P,hi,hl,hr⟩ := ShearedFit.AffineSphere.Profile.sharp hν hτ
+  let A := P.S
+  let S : Sheet := ⟨A.T,A.R,A.q,A.time,A.size,A.smooth,A.hT,A.hR,A.symmetric,A.det_pos,A.tr_pos,
+    A.graph,A.normalized⟩
+  refine ⟨S,P.W,P.p ν,P.W_smooth,P.p_cont ν,P.dominant,fun _ hx => P.initial ν hx,
+    ?_,?_,hi,hl,?_⟩
+  · intro s θ φ hs
+    dsimp only
+    rw [S.area_eq,S.J_eq,S.K_eq]
+    exact P.cross ν s θ φ hs
+  · intro ω s hs
+    exact Prod.ext (P.family.focus ω hs.1) (P.current ω hs)
+  · have he : P.reading (1/3) ν = S.observed P.W (P.p ν) ν := by
+      funext ω
+      dsimp only [ShearedFit.AffineSphere.Profile.reading]
+      rw [sub_self,zero_mul,zero_mul,add_zero]
+      rfl
+    rw [he] at hr
+    exact hr
+
+abbrev Event := ℝ × ℝ × V3
+abbrev FGForm := Event →L[ℝ] Event →L[ℝ] ℝ
+abbrev Tensor := Event → FGForm
+/-- Generating coordinate vector. -/
+def ℓ : Event := (1,0,0)
+/-- Transverse coordinate vector. -/
+def ℓ' : Event := (0,1,0)
+/-- Angular lift in product coordinates. -/
+def hor (x : V3) : Event := (0,0,x)
+/-- Christoffel form with last index lowered. -/
+def Γ (M : Tensor) (y a b c : Event) := (fderiv ℝ M y a b c + fderiv ℝ M y b a c - fderiv ℝ M y c a b)/2
+/-- Null contraction of Einstein minus 3νg in an orthonormal screen frame. -/
+def stress (M : Tensor) (ν : ℝ) (y u v a : Event) :=
+  letI := ContinuousLinearMap.toNormedAddCommGroup (E := Event) (F := FGForm) (σ₁₂ := RingHom.id ℝ)
+  letI := ContinuousLinearMap.toNormedSpace (E := Event) (F := FGForm) (σ₁₂ := RingHom.id ℝ) (𝕜' := ℝ)
+  let k := Γ M y; let t := fun b c d e : Event => let h := b.2.2 ⬝ᵥ c.2.2
+    (fderiv ℝ (fderiv ℝ M) y b c d e - h*fderiv ℝ M y (hor y.2.2) d e + (k b c u*k d e u + k b c v*k d e v -
+      k b c ℓ*k d e ℓ' - k b c ℓ'*k d e ℓ))/2 - h*M y (hor d.2.2) (hor e.2.2)
+  let R := fun b c d e => t b d c e + t c e b d - t b e c d - t c d b e
+  let r := fun b c => R u b c u + R v b c v - R ℓ b c ℓ' - R ℓ' b c ℓ
+  r ℓ a - ((r u u + r v v - r ℓ ℓ' - r ℓ' ℓ)/2 + 3*ν)*M y ℓ a
+open scoped ContDiff in
+/-- Fefferman–Graham graph and its metric and Maxwell identification with the Gaussian sheet. -/
+def AdSData (L t₀ : ℝ) (φ : B → ℝ) (tt : Event → ℝ) (ta : Event → V3) (aa : Event → Matrix (Fin 3) (Fin 3) ℝ)
+    (M W Y : Tensor) (q : Field) (v : V3) (t : ℝ) (J k : B → V3) (T : ℝ → V3 → ℝ) (X : ℝ → Event → Event) : Prop :=
+  let S := {x : V3 | x ⬝ᵥ x = 1}; let ν := 1/L^2; let A := fun p : B => (p.1,φ p,p.2)
+  let form := fun Z : Tensor => ContDiff ℝ 2 Z ∧ ∀ y u v, Z y u v = -Z y v u
+  let closed := fun (Z : Tensor) (y : Event) => ∀ i j k : Event, i.2.2 ⬝ᵥ y.2.2 = 0 → j.2.2 ⬝ᵥ y.2.2 = 0 → k.2.2 ⬝ᵥ y.2.2 = 0 →
+    fderiv ℝ Z y i j k + fderiv ℝ Z y j k i + fderiv ℝ Z y k i j = 0
+  let G := fun y u v : Event => let z := y.1; L^2/z^2 * (u.1*v.1+ (-(1+z^2/4)^2+z^3*tt y)*u.2.1*v.2.1+
+    u.2.1*((z^3 • ta y) ⬝ᵥ v.2.2)+v.2.1*((z^3 • ta y) ⬝ᵥ u.2.2)+u.2.2 ⬝ᵥ ((1-z^2/4)^2 • 1+z^3 • aa y) *ᵥ v.2.2)
+  let extendsForm := fun Z : Tensor => ∃ B : Tensor, (∀ x ∈ S, ContDiffAt ℝ ∞ B (0,t₀,x)) ∧ ∀ᶠ z in 𝓝[>] (0:ℝ), ∀ x ∈ S,
+    let y := A (z,x); ∀ i j : Event, i.2.2 ⬝ᵥ x = 0 → j.2.2 ⬝ᵥ x = 0 → Z (X z y) (fderiv ℝ (X z) y i) (fderiv ℝ (X z) y j) = B y i j
+  0 < L ∧ (∀ x ∈ S, let y := (0,t₀,x); φ (0,x) = t₀ ∧ ContDiffAt ℝ ∞ φ (0,x) ∧ ContDiffAt ℝ ∞ tt y ∧
+    (∀ i, ContDiffAt ℝ ∞ (fun b => ta b i) y) ∧ (∀ i j, ContDiffAt ℝ ∞ (fun b => aa b i j) y) ∧ trace (aa y) = tt y ∧ ∀ z t, let b := (z,t,x)
+    x ⬝ᵥ ta b = 0 ∧ aa b *ᵥ x = 0 ∧ (aa b).IsSymm) ∧
+  ContDiff ℝ 6 M ∧ (∀ y u v, M y u v = M y v u) ∧ (∀ y, y.2.2 ∈ S → ∀ u, M y (hor y.2.2) u = 0) ∧
+  form W ∧ form Y ∧ (∀ s x u v, q (s,x) u ⬝ᵥ v = M (s,0,x) (hor v) (hor u)) ∧
+  (∀ s ≥ 0, ∀ x ∈ S, let y := (s,0,x); (∀ b, M y ℓ b = -b.2.1 ∧ M y ℓ' b = -b.1) ∧ fderiv ℝ M y ℓ' ℓ ℓ = 0 ∧
+    (∀ b ≠ 0, b ⬝ᵥ x = 0 → 0 < M y (hor b) (hor b)) ∧ closed W y ∧ closed Y y ∧ ∃ u v, u ⬝ᵥ x = 0 ∧ v ⬝ᵥ x = 0 ∧
+      let i := hor u; let j := hor v; M y i i = 1 ∧ M y j j = 1 ∧ M y i j = 0 ∧
+      (Y y ℓ ℓ' = W y i j ∧ Y y i j = -W y ℓ ℓ' ∧ Y y ℓ i = W y ℓ j ∧ Y y ℓ j = -W y ℓ i ∧ Y y ℓ' i = -W y ℓ' j ∧ Y y ℓ' j = W y ℓ' i) ∧
+      (s = 0 → 0 ≤ Γ M y i ℓ' i + Γ M y j ℓ' j) ∧
+      let p := fun f g : Event => W y f i*W y g i + W y f j*W y g j - W y f ℓ*W y g ℓ' - W y f ℓ'*W y g ℓ
+      ∀ b : Event, b.2.2 ⬝ᵥ x = 0 → 0 ≤ b.1 → 0 ≤ b.2.1 → M y b b ≤ 0 → 2*(p ℓ b - M y ℓ b/4*(p i i + p j j - p ℓ ℓ' - p ℓ' ℓ)) ≤ stress M ν y i j b) ∧
+  extendsForm W ∧ extendsForm Y ∧ v ⬝ᵥ v = 1 ∧ ContDiff ℝ 1 J ∧
+  (∀ x ∈ S, J (0,x) = (Real.cosh t+Real.sinh t*(v ⬝ᵥ x))⁻¹ • (x+((Real.cosh t-1)*(v ⬝ᵥ x)+Real.sinh t) • v)) ∧
+  (∀ᶠ z in 𝓝[>] (0:ℝ), ContDiff ℝ 6 (T z) ∧ ContDiff ℝ 2 (X z) ∧ ∀ x ∈ S, let p := (z,x); let V := (1,k p)
+    0 < T z x ∧ x ⬝ᵥ k p = 0 ∧ (∀ b : B, x ⬝ᵥ b.2 = 0 → G (A p) (fderiv ℝ A p b) (fderiv ℝ A p V) = 0) ∧
+    fderiv ℝ J p V = 0 ∧ X z (A p) = (T z (J p),0,J p) ∧ (fderiv ℝ (X z ∘ A) p V).1 < 0 ∧
+    (∀ᶠ r in 𝓝 p, r.2 ∈ S → (X z (A r)).2.1 = 0) ∧ ∀ᶠ y in 𝓝 (A p), y.2.2 ∈ S → (X z y).2.2 ∈ S ∧
+      ∀ u w : Event, u.2.2 ⬝ᵥ y.2.2 = 0 → w.2.2 ⬝ᵥ y.2.2 = 0 → G y u w = M (X z y) (fderiv ℝ (X z) y u) (fderiv ℝ (X z) y w))
+/-- Length of the initial electric and magnetic flux pair. -/
+def adsQ (q : Field) (W : Tensor) : ℝ := √((∫ w, √(g q w 0).det * W (0,0,n w) ℓ ℓ' ∂skyProb)^2 + (∫ w, W (0,0,n w) (hor (U w 0)) (hor (U w 1)) ∂skyProb)^2)
+/-- Charged AdS, including the uncharged case and examples for every admissible radial mass. -/
+def AdS : Prop := (∀ a L m Q : ℝ, 0 < a → 0 < L → 0 ≤ Q → (a+(1/L^2)*a^3+Q^2/a)/2 ≤ m → ∃ t₀ φ tt ta aa M W Y q v T X,
+    AdSData L t₀ φ tt ta aa M W Y q v 0 Prod.snd 0 T X ∧ √(∫ w, √(g q w 0).det ∂skyProb) = a ∧ adsQ q W = Q ∧
+    3*L/4*(∫ w, tt (0,t₀,n w) ∂skyProb) = m ∧ (3*L/4) • (∫ w, tt (0,t₀,n w) • (WithLp.toLp 2 (n w) : E3) ∂skyProb) = 0 ∧ (Q = 0 → W = 0 ∧ Y = 0)) ∧
+  ∀ L t₀ φ tt ta aa M W Y q v t J k T X, AdSData L t₀ φ tt ta aa M W Y q v t J k T X →
+  let S := {x : V3 | x ⬝ᵥ x = 1}; let ν := 1/L^2; let H := fun w => tt (0,t₀,n w); let d := fun w => (WithLp.toLp 2 (n w) : E3)
+  let D := (3*L/4) • ∫ w, H w • d w ∂skyProb; let E := 3*L/4 * ∫ w, H w ∂skyProb; let a := √(∫ w, √(g q w 0).det ∂skyProb)
+  let Q := adsQ q W; let e := √(2*Q^2/(1+√(1+12*ν*Q^2))); let r := max a e; let m := (r+ν*r^3+Q^2/r)/2; let A := fun p : B => (p.1,φ p,p.2)
+  Integrable (fun w => √(g q w 0).det) skyProb ∧ 0 < a ∧ Integrable H skyProb ∧ Integrable (fun w => H w • d w) skyProb ∧
+  ‖D‖ < E ∧ √(‖D‖^2+m^2) ≤ E ∧ (∃ (w : V3) (l : ℝ), w ⬝ᵥ w = 1 ∧ inner ℝ (WithLp.toLp 2 w : E3) D = -‖D‖ ∧ Real.sinh l = ‖D‖/m ∧
+    let f := fun x => Real.cosh l*(Real.cosh (-t)+Real.sinh (-t)*(v ⬝ᵥ x))+Real.sinh l*(w ⬝ᵥ (x+((Real.cosh (-t)-1)*(v ⬝ᵥ x)+Real.sinh (-t)) • v))
+    ∃ c : V3 → ℝ, ContDiff ℝ 5 c ∧ (∀ w, c (n w) = f (n w)*deriv (fun s => √√(g q w s).det) 0) ∧
+    (E = √(‖D‖^2+m^2) ↔ e ≤ a ∧ ∀ x ∈ S, 0 < c x ∧
+    (∀ b, b ⬝ᵥ x = 0 → fderiv ℝ M (0,0,x) ℓ' ℓ (hor b)/2 = fderiv ℝ c x b / c x) ∧
+    ∀ s ≥ 0, let y := (s,0,x); ∀ u v : V3, u ⬝ᵥ x = 0 → v ⬝ᵥ x = 0 → let i := hor u; let j := hor v
+      M y i j = ((a+c x*s)/f x)^2*(u ⬝ᵥ v) ∧ (M y i i = 1 → M y j j = 1 → M y i j = 0 →
+        stress M ν y i j ℓ' = Q^2/(a+c x*s)^4 ∧ (s = 0 → Γ M y i ℓ' i + Γ M y j ℓ' j = 0)))) ∧
+  ∃ (F Z : ℝ → V3 → V3) (C N : ℝ → V3 → Event) (R b : ℝ → V3 → ℝ) (K : ℝ), let h := fun z x u => fderiv ℝ (C z) x u
+    let tr₂ := fun (B : V3 → Event) z x u => M (C z x) (fderiv ℝ B x u) (h z x u)+Γ M (C z x) (h z x u) (B x) (h z x u)
+    (∀ᶠ z in 𝓝[>] (0:ℝ), ContDiff ℝ 6 (F z) ∧ BijOn (F z) S S ∧ ContDiff ℝ 2 (C z) ∧ ContDiff ℝ 2 (R z) ∧ ContDiff ℝ 1 (N z) ∧
+      ContDiff ℝ 1 (Z z) ∧ ContDiff ℝ 1 (b z) ∧ ∀ x ∈ S, let y := C z x; let r := R z x; let l := b z x • ℓ
+      ‖F z x-x‖ ≤ K*z^3 ∧ |z*r/L - (1-z^2/4)| ≤ K*z^3 ∧ y = X z (A (z,F z x)) ∧ 0 < r ∧ 0 < b z x ∧ (N z x).2.2 ⬝ᵥ y.2.2 = 0 ∧
+      M y l (N z x) = -1 ∧ M y (N z x) (N z x) = 0 ∧ Z z x ⬝ᵥ x = 0 ∧ ∀ u, u ⬝ᵥ x = 0 →
+      M y (N z x) (h z x u) = 0 ∧ Z z x ⬝ᵥ u = fderiv ℝ (b z) x u/b z x - Γ M y (h z x u) l (N z x) + fderiv ℝ (R z) x u/r ∧
+      ∀ w, w ⬝ᵥ x = 0 → M y (h z x u) (h z x w) = r^2*(u ⬝ᵥ w)) ∧
+    (∀ᶠ z in 𝓝[>] (0:ℝ), ∀ w, (∑ i, tr₂ (fun x => b z x • ℓ) z (n w) (U w i)) = 2*R z (n w)) ∧
+    ∀ τ : ℝ, let f := fun z w => let x := n w; let r := R z x
+      r*(1-lapS (fun y => Real.log (R z y)) w.1 w.2 + divS (Z z) w.1 w.2 + τ*(Z z x ⬝ᵥ Z z x)) +
+        (∑ i, tr₂ (N z) z x (U w i)) + ν*r^3 + r^3*((W (C z x) (b z x • ℓ) (N z x))^2 + (Y (C z x) (b z x • ℓ) (N z x))^2)
+    (∀ᶠ z in 𝓝[>] (0:ℝ), Integrable (f z) skyProb ∧ Integrable (fun w => f z w • d w) skyProb) ∧
+    (∃ B ≥ 0, ∀ᶠ z in 𝓝[>] (0:ℝ), ∀ w, |f z w - 3*L/2*H w| ≤ B*z) ∧ Tendsto (fun z => (∫ w, f z w ∂skyProb)/2) (𝓝[>] 0) (𝓝 E) ∧
+    Tendsto (fun z => (1/2:ℝ) • ∫ w, f z w • d w ∂skyProb) (𝓝[>] 0) (𝓝 D)
+
+open NullPenrose.Potential NullPenrose.Uniformization.FG NullPenrose.Uniformization.FG.GaussianEnd in
+set_option maxHeartbeats 650000 in
+theorem ads : AdS := by
+  constructor
+  · intro a L m Q ha hL hQ hm
+    obtain ⟨A,S,W,Y,O,T,X,rfl,ht,hc,hq,ha',hQ',hw,hj,⟨D⟩,⟨E⟩,he,hd,h0⟩ :=
+      Warped.Charged.witness (m := m) ha hL hQ hm
+    refine ⟨A.t₀,A.φ,A.tt,A.ta,A.aa,S.M.g,W.F,Y.F,S.angular,O.v,T,X,?_,ha',hQ',
+      (LastCut.energy A).trans he,(LastCut.dipole A).trans hd,h0⟩
+    refine ⟨A.length,?_,S.smooth,S.M.symm,S.M.normal,⟨W.smooth,W.skew⟩,⟨Y.smooth,Y.skew⟩,
+      hq,hc,⟨D.F,?_,?_⟩,⟨E.F,?_,?_⟩,O.unit,contDiff_snd,?_,hj⟩
+    · intro x hx
+      obtain ⟨θ,φ,rfl⟩ := SphereGreenOperator.exists_nVec_eq hx
+      let y := Fit.skyPt (θ,φ)
+      exact ⟨A.arrival y,A.graph y,A.tt_smooth y,fun i => A.ta_smooth i y,
+        fun i j => A.aa_smooth i j y,A.trace y,fun z t =>
+          ⟨A.mixed_tan z t y,A.angular_tan z t y,A.symm z t y⟩⟩
+    · intro x hx
+      obtain ⟨θ,φ,rfl⟩ := SphereGreenOperator.exists_nVec_eq hx
+      exact D.smooth (Fit.skyPt (θ,φ))
+    · filter_upwards [D.match_cut] with z hz x hx
+      obtain ⟨θ,φ,rfl⟩ := SphereGreenOperator.exists_nVec_eq hx
+      exact hz (Fit.skyPt (θ,φ))
+    · intro x hx
+      obtain ⟨θ,φ,rfl⟩ := SphereGreenOperator.exists_nVec_eq hx
+      exact E.smooth (Fit.skyPt (θ,φ))
+    · filter_upwards [E.match_cut] with z hz x hx
+      obtain ⟨θ,φ,rfl⟩ := SphereGreenOperator.exists_nVec_eq hx
+      exact hz (Fit.skyPt (θ,φ))
+    · rw [← ht]
+      exact hw
+  intro L t₀ φ tt ta aa M W Y q v t J k T X h
+  obtain ⟨hL,hA,hd,hs,hn,hW,hY,hq,hm,hX,hZ,hv,hJ,hw,hj⟩ := h
+  dsimp only
+  let A : Data :=
+    ⟨L,t₀,φ,tt,ta,aa,hL,fun x => (hA _ (pt_dot_self x)).2.1,
+      fun x => (hA _ (pt_dot_self x)).1,fun x => (hA _ (pt_dot_self x)).2.2.1,
+      fun i x => (hA _ (pt_dot_self x)).2.2.2.1 i,
+      fun i j x => (hA _ (pt_dot_self x)).2.2.2.2.1 i j,
+      fun z t x => ((hA _ (pt_dot_self x)).2.2.2.2.2.2 z t).1,
+      fun z t x => ((hA _ (pt_dot_self x)).2.2.2.2.2.2 z t).2.1,
+      fun z t x => ((hA _ (pt_dot_self x)).2.2.2.2.2.2 z t).2.2,
+      fun x => (hA _ (pt_dot_self x)).2.2.2.2.2.1⟩
+  let g : ShearedFit.Horizon.Gaussian.Raw := ⟨M,hd.of_le (by norm_num),hs,hn⟩
+  let w : ShearedFit.Horizon.Gaussian.EM.TwoForm := ⟨W,hW.1,hW.2⟩
+  let y : ShearedFit.Horizon.Gaussian.EM.TwoForm := ⟨Y,hY.1,hY.2⟩
+  have h : BoundaryMaxwell.Conditions g w y A.nu := hm
+  let O : ShearedFit.Observer := ⟨v,t,hv⟩
+  obtain ⟨R,hr,hr'⟩ := hX
+  obtain ⟨P,hp,hp'⟩ := hZ
+  let D : BoundaryMaxwell.Compactification A w X := ⟨R,fun x => hr _ (pt_dot_self x),
+    hr'.mono fun _ hz x => hz _ (pt_dot_self x)⟩
+  let E : BoundaryMaxwell.Compactification A y X := ⟨P,fun x => hp _ (pt_dot_self x),
+    hp'.mono fun _ hz x => hz _ (pt_dot_self x)⟩
+  exact BoundaryMaxwell.rest_observed (q := q) (O := O) (F := J) (k := k) (T := T)
+    (h.matter hd) D E hq hJ hw hj
+/-- Angular contraction with the generating null vector. -/
+def radiation (F : Tensor) (z : B) : V3 := proj z.2 (fun i => F (z.1,0,z.2) ℓ (hor (Pi.single i 1)))
+/-- Angular two-form in the oriented unit area element. -/
+def polar (F : Tensor) (z : B) := let T (i j : Fin 3) := F (z.1,0,z.2) (hor (Pi.single i 1)) (hor (Pi.single j 1))
+  ![T 1 2,T 2 0,T 0 1] ⬝ᵥ z.2
+/-- Flux per luminosity area on a tilted section. -/
+def density (F : Tensor) (C : V3 → ℝ) (x : V3) :=
+  (polar F (C x,x) + fderiv ℝ C x (radiation F (C x,x) ⨯₃ x))/C x^2
+/-- Integral of the tilted flux over the initial sky. -/
+def chargeOf (μ : Measure Sph) (C : V3 → ℝ) (F : Tensor) := ∫ x : Sph, let y := WithLp.ofLp (x:E3)
+  C y^2*density F C y ∂μ
+open scoped ContDiff in
+/-- Skew field with the exterior closure law and a smooth inverse-radius radiation profile. -/
+def Maxwell (a : ℝ) (F : Tensor) := ContDiff ℝ ∞ F ∧ (∀ y u v, F y u v = - F y v u) ∧
+  (∀ r > a, ∀ x : Sph, let y := WithLp.ofLp (x:E3); let D := fderiv ℝ F (r,0,y)
+    ∀ u v z : Event, u.2.2 ⬝ᵥ y = 0 → v.2.2 ⬝ᵥ y = 0 → z.2.2 ⬝ᵥ y = 0 →
+      D u v z + D v z u + D z u v = 0) ∧
+  ∃ f : B → V3, ContDiff ℝ ∞ f ∧ ∀ᶠ r : ℝ in atTop, ∀ y, radiation F (r,y) = (r⁻¹)^1 • f (r⁻¹,y)
+/-- Rest-frame pullback of the exterior metric and Koszul connection on the affine cuts. -/
+def ExteriorMatch (θ a : ℝ) (h : Fin 3 → Fin 3 → B → ℝ) (w : Fin 3 → B → ℝ)
+    (κ : ℝ → V3 → ℝ) (C : V3 → ℝ) (Q : ℝ × E3) (J₀ : Fin 3 → B → ℝ) (j e₀ : B → ℝ)
+    (fields : Option (Tensor × Tensor)) : Prop :=
+  let f (z : ℝ) := (1-z)*(1-θ^2*z)
+  let H (p : B) (i j : Fin 3) := h i j p - ((if i=j then 1 else 0) - p.2 i*p.2 j)
+  let L (p : B) (u : V3) : V3 := fun i => (fun k => H p k i) ⬝ᵥ u
+  let A (r : ℝ) (x u : V3) := let D := dr (fun p => L p u) (r,x)
+    r⁻¹ • u + (1/2:ℝ) • (D - (L (r,x) D - (∑ i, L (r,x) (Pi.single i 1) i) • D))
+  ∃ (v : V3) (t : ℝ) (b : V3 → V3) (φ : V3 → ℝ),
+    let V : E3 := WithLp.toLp 2 v
+    v ⬝ᵥ v = 1 ∧ Q.2 + ((Real.cosh t-1)*inner ℝ V Q.2 + Real.sinh t*Q.1) • V = 0 ∧ 0 < a ∧
+    ContDiff ℝ 2 b ∧ (∀ y : V3, y ⬝ᵥ y = 1 → b y ⬝ᵥ y = 0) ∧
+    (∀ ω : Sky, b (n ω) ⬝ᵥ b (n ω) < a^2 / sSup ((fun z => z^2*f z) '' Icc 0 1)) ∧
+    ContDiff ℝ 3 φ ∧ (∀ y : V3, y ⬝ᵥ y = 1 → ∀ u, y ⬝ᵥ u = 0 → fderiv ℝ φ y u = b y ⬝ᵥ u) ∧
+    let G (s : ℝ) (x : V3) : Event := let y := b x ⬝ᵥ b x
+      let r := invFun (fun R => ∫ u in a..max (20*a/21) R, 1 / √(1-y*f (a/u)/u^2)) s
+      let σ (z : ℝ) := √(1-(y/a^2)*(z^2*f z))
+      let J := (∫ z in (0:ℝ)..a/r, 1/σ z)/a
+      (φ x-y*((∫ z in (0:ℝ)..a/r, 1/(σ z*(1+σ z)))/a), r, Real.cos (√y*J) • x - (J*Real.sinc (√y*J)) • b x)
+    let F (τ : ℝ) (y : V3) := let c := Real.cosh τ; let z := 2*c*(c+Real.sinh τ*(v ⬝ᵥ y))
+      let χ := Real.smoothTransition (4*z-1)
+      (z*χ+(1-χ)/4)/(2*c)
+    let B' (τ : ℝ) (y : V3) := (F τ y)⁻¹ • (y+((Real.cosh τ-1)*(v ⬝ᵥ y)+Real.sinh τ) • v)
+    let N (x : V3) (r : ℝ) := Real.exp (-(∫ u in Ioi (max (F t x*C x) r), (F t x)⁻¹*κ (u/F t x) x))
+    let R (s : ℝ) (x : V3) := invFun (fun r => ∫ u in F t x*C x..r, N x u) s
+    ∀ ω : Sky, let y := n ω; let x := B' (-t) y; let c := Real.cosh t; let d := Real.sinh t
+      let Λ (u : V3) := u + (v ⬝ᵥ u) • ((c-1) • v-d • B' t x) + (x ⬝ᵥ u) • ((1-c) • B' t x+d • v)
+      let α := Complex.arg ⟨b y ⬝ᵥ U ω 0,b y ⬝ᵥ U ω 1⟩
+      let E (i : Fin 2) := if i=0 then Real.cos α • U ω 0+Real.sin α • U ω 1 else -Real.sin α • U ω 0+Real.cos α • U ω 1
+      let e (i : Fin 2) : V3 := fun k => Λ (Pi.single k 1) ⬝ᵥ E i
+      let T (s : ℝ) (i : Fin 2) := fderiv ℝ (G s) y (E i)
+      let g (s : ℝ) (u v : Event) := let r := (G s y).2.1
+        (-f (a/r))*u.1*v.1 - u.1*v.2.1 - u.2.1*v.1 + r^2*(u.2.2 ⬝ᵥ v.2.2)
+      let P (s : ℝ) (i : Fin 2) := -g s ℓ (T s i)
+      let M (s : ℝ) : M2 := Matrix.of fun i j => g s (T s i) (T s j)
+      ∀ s ≥ 0, let r := R s x/F t x; let l := (d/F t x) • proj x v
+        let a' := r • (-l + (R s x)⁻¹ • tgradA (R s) x)
+        let W (i : Fin 2) := let u := e i
+          F t x*((fun k => w k (r,x)) ⬝ᵥ u + κ r x*(a' ⬝ᵥ u) - (a' ⬝ᵥ A r x u) - (l ⬝ᵥ u) -
+            fderiv ℝ (fun z => Real.log (N z (R s z))) x u)
+        M s = Matrix.of (fun i j => R s x ^ 2 * ((e j-(x ⬝ᵥ e j) • x+L (r,x) (e j)) ⬝ᵥ e i)) ∧
+        (0 < s → ∃ V : Fin 2 → ℝ, M s *ᵥ V = P s ∧ ∀ i,
+          HasDerivAt (fun u => -P u i + (M u *ᵥ V) i) (-2*W i) s) ∧
+        (0 < s → ∀ W U : Tensor, fields = some (W,U) →
+          let Z := deriv (fun t => G t y) s; let R' := (G s y).2.1
+          let ℱ (u v : Event) := θ*a/R'^2*(u.2.1*v.1-u.1*v.2.1)
+          let α (i : Fin 2) := ℱ Z (T s i)
+          let ρ := √(M s).det; let E' (A : Tensor) := density A (fun z => R s z/F t z) x
+          let B' := -l + (R s x)⁻¹ • tgradA (R s) x
+          let k := B' - (L (r,x) B' - (∑ i, L (r,x) (Pi.single i 1) i) • B')
+          let q := F t x * N x (R s x)
+          let β (i : Fin 2) := F t x*((q⁻¹ • radiation U (r,x)) ⬝ᵥ e i)
+          ∃ V d : Fin 2 → ℝ, M s *ᵥ V = P s ∧ M s *ᵥ d = α ∧ β = ρ • ![-d 1,d 0] ∧
+            E' U = ℱ Z ℓ + (V ⬝ᵥ α) ∧ E' W = ℱ (T s 0) (T s 1)/ρ ∧
+            j (r,x)/q^2 = (θ*a*√(b y ⬝ᵥ b y)/R'^3)^2 ∧
+            e₀ (r,x)+(k ⬝ᵥ (fun i => J₀ i (r,x)))/r + j (r,x)*(k ⬝ᵥ B') = (E' U)^2+(E' W)^2)
+/-- Dominant cone after subtracting both Maxwell contributions. -/
+def Residual (a : ℝ) (h : Fin 3 → Fin 3 → B → ℝ) (J : Fin 3 → B → ℝ) (j e : B → ℝ) (W U : Tensor) :=
+  ∀ r > a, ∀ x : Sph, let y := WithLp.ofLp (x:E3); let z := (r,y)
+    let H (i k : Fin 3) := h i k z - ((if i=k then 1 else 0) - y i*y k)
+    let L (v : V3) : V3 := fun i => (fun k => H k i) ⬝ᵥ v
+    let B (v : V3) := v - (L v - (∑ i, L (Pi.single i 1) i) • v)
+    let u := radiation U z; let w := radiation W z; let p := polar U z/r^2; let b := polar W z/r^2
+    let I := j z - (B u ⬝ᵥ u)/r^2; let K := e z - (p^2+b^2)
+    let V := (fun i => J i z) - (2:ℝ) • (p • w - b • u)
+    u ⨯₃ y = B w ∧ w ⨯₃ y = -(B u) ∧ 0 ≤ I ∧ 0 ≤ K ∧ B V ⬝ᵥ V ≤ 4*r^2*(I*K)
+
+open NullPenrose.Uniformization.Bondi NullPenrose.Uniformization.Bondi.Rest.Affine
+  NullPenrose.Uniformization.Bondi.Luminosity NullPenrose.ShearedFit in
+set_option maxHeartbeats 700000 in
+private theorem exterior_match (C : Cut) (X : Fields) (Q : Rest.Four) (θ : RN.Voltage) :
+    (∃ O : Observer, (Rest.action O Q).2 = 0 ∧
+      ∃ (Z : RN.Test θ) (ψ : V3 → ℝ), Z.a = C.areaRadius ∧ Transport.Reading.Matches C O X Z ψ) ↔
+    ExteriorMatch θ C.areaRadius (fun i j => (X.g i j).val) (fun i => (X.w i).val) X.kappa C.radius Q
+      (fun i => (X.J i).val) X.j.val X.e.val none := by
+  constructor
+  · rintro ⟨⟨v,t,hv⟩,hQ,⟨a,b,ha,hb,ht,hs⟩,ψ,he,⟨hψ,hg⟩,hm⟩
+    change a = C.areaRadius at he
+    subst a
+    exact ⟨v,t,b,ψ,hv,hQ,ha,hb,ht,hs,hψ,hg,fun ω s h =>
+      ⟨(hm ω s h).1,(hm ω s h).2,fun _ _ _ e => nomatch e⟩⟩
+  rintro ⟨v,t,b,ψ,hv,hQ,ha,hb,ht,hs,hψ,hg,hm⟩
+  exact ⟨⟨v,t,hv⟩,hQ,⟨_,b,ha,hb,ht,hs⟩,ψ,rfl,⟨hψ,hg⟩,fun ω s h =>
+    ⟨(hm ω s h).1,(hm ω s h).2.1⟩⟩
+open NullPenrose.Uniformization.Bondi NullPenrose.Uniformization.Bondi.Rest.Affine
+  NullPenrose.Uniformization.Bondi.Luminosity NullPenrose.ShearedFit
+  NullPenrose.ShearedFit.Horizon.Gaussian NullPenrose.Uniformization.Bondi.Rest.Affine.Transport in
+open scoped ContDiff in
+private theorem is_field {a : ℝ} {F : Tensor} (h : Maxwell a F) :
+    ∃ W : EM.TwoForm, W.F = F ∧
+      (∀ r > a, ∀ x : Sph, W.ClosedAt (r,0,WithLp.ofLp (x:E3))) ∧ ScaledOrder 1 2 W.radiation := by
+  obtain ⟨hF,hs,hc,f,hf,ht⟩ := h
+  let W : EM.TwoForm := ⟨F,hF.of_le (by simp),hs⟩
+  have hreg : ContDiff ℝ ∞ (radiation F) := by
+    have hv : ContDiff ℝ ∞ (fun z : B => F (z.1,0,z.2)) := hF.comp (by fun_prop)
+    have hw : ContDiff ℝ ∞ (fun z : B => fun i : Fin 3 => F (z.1,0,z.2) ℓ (hor (Pi.single i 1))) :=
+      contDiff_pi.mpr fun i => (hv.clm_apply contDiff_const).clm_apply contDiff_const
+    have hd : ContDiff ℝ ∞ (fun z : B =>
+        (fun i : Fin 3 => F (z.1,0,z.2) ℓ (hor (Pi.single i 1))) ⬝ᵥ z.2) :=
+      ContDiff.sum fun i _ => (contDiff_pi.mp hw i).mul (contDiff_pi.mp contDiff_snd i)
+    exact hw.sub (hd.smul contDiff_snd)
+  exact ⟨W,rfl,hc,Compact.Profile.scaled (show Compact.Profile 1 W.radiation f from ⟨hreg,hf,ht⟩) 2⟩
+open NullPenrose.Uniformization.Bondi NullPenrose.Uniformization.Bondi.Rest.Affine
+  NullPenrose.Uniformization.Bondi.Luminosity NullPenrose.ShearedFit
+  NullPenrose.ShearedFit.Horizon.Gaussian NullPenrose.Uniformization.Bondi.Rest.Affine.Transport in
+set_option maxHeartbeats 1000000 in
+private theorem exterior_charged (C : Cut) (X : Fields) (Q : Rest.Four) (W U : EM.TwoForm) :
+    Light.Pullback C X Q W U ↔
+      let q := Light.total C W U
+      (∀ x : Sph, Compact.graphPressure X C (WithLp.ofLp (x:E3)) = 0) ∧
+      ∃ c k θ : ℝ, c^2 + k^2 = 1 ∧ θ ∈ Icc (0:ℝ) 1 ∧ θ * C.areaRadius = q ∧
+        let U' : Tensor := fun y => c • U.F y + k • W.F y
+        let W' : Tensor := fun y => c • W.F y + (-k) • U.F y
+        chargeOf SphereGreenOperator.skyMeasure C.radius U' = q ∧
+        chargeOf SphereGreenOperator.skyMeasure C.radius W' = 0 ∧
+        ExteriorMatch θ C.areaRadius (fun i j => (X.g i j).val) (fun i => (X.w i).val) X.kappa C.radius Q
+          (fun i => (X.J i).val) X.j.val X.e.val (some (W',U')) := by
+  constructor
+  · rintro ⟨c,k,hc,hU,hW,⟨v,t,hv⟩,hr,θ,⟨a,b,ha,hb,ht,hs⟩,ψ,he,hq,hp,⟨⟨hψ,hg⟩,hm⟩,hd⟩
+    change a = C.areaRadius at he
+    subst a
+    refine ⟨hp,c,k,θ,hc,θ.property,hq,hU,hW,v,t,b,ψ,hv,hr,ha,hb,ht,hs,hψ,hg,
+      fun ω s h => ⟨(hm ω s h).1,(hm ω s h).2,?_⟩⟩
+    rintro hs _ _ hF
+    cases hF
+    exact hd ω s hs
+  rintro ⟨hp,c,k,θ,hc,hθ,hq,hU,hW,v,t,b,ψ,hv,hr,ha,hb,ht,hs,hψ,hg,hm⟩
+  refine ⟨c,k,hc,hU,hW,⟨v,t,hv⟩,hr,⟨θ,hθ⟩,⟨_,b,ha,hb,ht,hs⟩,ψ,rfl,hq,hp,⟨⟨hψ,hg⟩,?_⟩,?_⟩
+  · exact fun ω s h => ⟨(hm ω s h).1,(hm ω s h).2.1⟩
+  exact fun ω s h => (hm ω s h.le).2.2 h _ _ rfl
+open NullPenrose.Uniformization.Bondi NullPenrose.Uniformization.Bondi.Rest.Affine
+  NullPenrose.Uniformization.Bondi.Luminosity NullPenrose.ShearedFit
+  NullPenrose.ShearedFit.Horizon.Gaussian NullPenrose.Uniformization.Bondi.Rest.Affine.Transport in
+set_option maxHeartbeats 800000 in
+private theorem maxwell_source {X : Fields} {p : Ex} {a : ℝ}
+    (Y : Rest.Smooth.Orders X) (s : X.Solves p a) {W U : Tensor}
+    (hw : Maxwell a W) (hu : Maxwell a U)
+    (hr : Residual a (fun i j => (X.g i j).val) (fun i => (X.J i).val) X.j.val X.e.val W U) :
+    ∃ F G : EM.TwoForm, F.F = W ∧ G.F = U ∧ Light.Source (Y.expansion s) (Rest.Affine.Radiation.fromFields X) F G a := by
+  obtain ⟨F,rfl,hF,tF⟩ := is_field hw
+  obtain ⟨G,rfl,hG,tG⟩ := is_field hu
+  refine ⟨F,G,rfl,rfl,hF,hG,?_,?_,tG,tF⟩
+  · intro r h x
+    dsimp only
+    have h₀ := hr r h x
+    constructor <;> rw [Reading.reciprocal_eq]
+    · exact h₀.1
+    · exact h₀.2.1
+  intro r h x
+  dsimp only
+  have h₀ := (hr r h x).2.2
+  constructor
+  · rw [Light.focus,Rest.Matter.charge,Reading.reciprocal_eq]
+    exact h₀.1
+  · exact h₀.2.1
+  rw [Light.focus,Rest.Matter.charge,Rest.Matter.charge,Reading.reciprocal_eq,Reading.reciprocal_eq]
+  exact h₀.2.2
+open scoped ContDiff in
+/-- Intrinsic luminosity equations, graph inequality, conformal skies, rigidity and Bondi–Sachs limits. -/
+def Bondi : Prop :=
+  ∀ (h : Fin 3 → Fin 3 → B → ℝ) (w J : Fin 3 → B → ℝ) (p j e : B → ℝ) (C : V3 → ℝ) (a : ℝ),
+    0 < a → (∀ i k, ContDiff ℝ ∞ (h i k)) → (∀ i, ContDiff ℝ ∞ (w i)) →
+    (∀ i, ContDiff ℝ ∞ (J i)) → ContDiff ℝ ∞ p → ContDiff ℝ ∞ j → ContDiff ℝ ∞ e →
+    ContDiff ℝ 4 C → (∀ y, 0 < C y) →
+    let I := Fin 3
+    let T := I → I → V3 → ℝ
+    let n (x : Sph) := WithLp.ofLp (x : E3)
+    let E (y : V3) (i : I) := (Pi.single i 1 : V3) - (y ⬝ᵥ (Pi.single i 1 : V3)) • y
+    let D (i : I) (f : V3 → ℝ) y := fderiv ℝ f y (E y i)
+    let g (i k : I) (y : V3) := (if i = k then 1 else 0) - y i * y k
+    let H (r : ℝ) (i k : I) (y : V3) := h i k (r,y) - g i k y
+    let z (b : B) := b.1^2 * p b + b.1
+    let profile (k : ℕ) (f : B → ℝ) := ∃ u : B → ℝ, ContDiff ℝ ∞ u ∧
+      ∀ᶠ r : ℝ in atTop, ∀ y, f (r,y) = (r⁻¹)^k * u (r⁻¹,y)
+    (∀ i k, profile 1 (fun b => H b.1 i k b.2)) → (∀ i, profile 1 (w i)) →
+    profile 4 j → profile 4 e → profile 0 z →
+    let A (r : ℝ) (i k : I) y := (if i = k then 1 else 0) +
+      ((∑ l, H r l l y) * g i k y - H r i k y)
+    let B₁ (L : T) (l i k : I) y := D l (L i k) y + y i * L l k y + y k * L i l y
+    let Γ (r : ℝ) (l i k : I) y := ∑ b, A r l b y *
+      ((B₁ (H r) i k b y + B₁ (H r) k i b y - B₁ (H r) b i k y) / 2)
+    let B₂ (r : ℝ) (l b i k : I) y := D l (Γ r b i k) y + y b * Γ r l i k y +
+      y i * Γ r b l k y + y k * Γ r b i l y
+    let K (r : ℝ) (y : V3) := (∑ i, ∑ k, A r i k y * (g i k y + ∑ l,
+      (B₂ r l l i k y - B₂ r k l i l y + ∑ b,
+        (Γ r l l b y * Γ r b i k y - Γ r l k b y * Γ r b i l y)))) / 2
+    let S (r : ℝ) (i k : I) (y : V3) := ∑ l, A r l i y * dr (h k l) (r,y)
+    let κ (r : ℝ) (y : V3) := r/2 * ((∑ i, ∑ k, (S r i k y/2) * (S r k i y/2)) + 2*j (r,y))
+    let L (r : ℝ) (k : I) (y : V3) := ∑ i, (B₁ (S r) i i k y + ∑ b,
+      (Γ r i i b y * S r b k y - Γ r b i k y * S r i b y)) / 2
+    let up (f : I → B → ℝ) (r : ℝ) (i : I) (y : V3) := ∑ k, A r i k y * f k (r,y)
+    let sq (f : I → B → ℝ) (r : ℝ) (y : V3) := ∑ i, f i (r,y) * up f r i y
+    let divW (r : ℝ) (y : V3) := ∑ i, (D i (up w r i) y + y i * up w r i y +
+      ∑ k, Γ r i i k y * up w r k y)
+    (∀ r > a, ∀ x : Sph, let y := n x; let b := (r,y)
+      (∀ i k, h i k b = h k i b) ∧ (∀ k, ∑ i, y i * h i k b = 0) ∧
+      (∑ i, ∑ k, (h i i b * h k k b - h i k b * h i k b)) = 2 ∧
+      ∑ i, y i * w i b = 0 ∧ ∑ i, y i * J i b = 0 ∧ 0 ≤ j b ∧ 0 ≤ e b ∧
+      sq J r y ≤ 4*r^2*(j b * e b)) →
+    (∀ r > a, ∀ x : Sph, ∀ i, let y := n x
+      2*r*w i (r,y) + r^2*dr (w i) (r,y) = r^2*(-L r i y + D i (κ r) y + J i (r,y))) →
+    (∀ r > a, ∀ x : Sph, let y := n x
+      dr z (r,y) + κ r y * z (r,y) = 1 - K r y + divW r y + sq w r y + r * κ r y + r^2 * e (r,y)) →
+    let d := tgradA (fun y => Real.log (C y))
+    let v (y : V3) (i : I) := d y i - ((∑ k, H (C y) k i y * d y k) - (∑ k, H (C y) k k y) * d y i)
+    let pressure (y : V3) := let r := C y
+      p (r,y) + (∑ i, fderiv ℝ v y (E y i) i)/r + 2*((fun i => w i (r,y)) ⬝ᵥ v y)/r + κ r y * (d y ⬝ᵥ v y)
+    (∀ x, a < C (n x)) → (∀ x, 0 ≤ pressure (n x)) →
+    let M (ρ : Sph → ℝ) (F : Sph → E3) (f : Sph → ℝ) :=
+      ((∫ x, ρ x * f x ∂sphProb)/2, (2:ℝ)⁻¹ • ∫ x, (ρ x * f x) • F x ∂sphProb)
+    let N := M (fun _ => 1) (fun x => (x : E3))
+    let P (r : ℝ) := N (fun x => z (r,n x))
+    let R := √(∫ x, C (n x)^2 ∂sphProb)
+    (∀ r, Integrable (fun x => z (r,n x)) sphProb ∧
+      Integrable (fun x => z (r,n x) • (x:E3)) sphProb) ∧
+    IntegrableOn (deriv P) (Ioi a) ∧ ∃ Q : ℝ × E3, Tendsto P atTop (𝓝 Q) ∧
+    ‖Q.2‖ < Q.1 ∧ √(‖Q.2‖^2 + (R/2)^2) ≤ Q.1 ∧
+    (Q.1 = √(‖Q.2‖^2 + (R/2)^2) ↔ (∀ x, pressure (n x) = 0) ∧
+      (∀ x, ∀ r ≥ C (n x), j (r,n x) = 0 ∧ e (r,n x) = 0 ∧ ∀ i, J i (r,n x) = 0) ∧ ExteriorMatch 0 R h w κ C Q J j e none) ∧
+    (∀ W U, Maxwell a W → Maxwell a U → Residual a h J j e W U →
+      let good (T : Tensor) := Integrable (fun x => C (n x)^2*density T C (n x)) sphProb
+      good W ∧ good U ∧ let q := √((chargeOf sphProb C U)^2+(chargeOf sphProb C W)^2); let b := max R q
+      let L := √(‖Q.2‖^2 + ((b+q^2/b)/2)^2)
+      L ≤ Q.1 ∧ (Q.1 = L ↔ (∀ x, pressure (n x) = 0) ∧ ∃ c k θ : ℝ, c^2+k^2 = 1 ∧ θ ∈ Icc 0 1 ∧ θ*R = q ∧
+        let U' : Tensor := fun y => c • U y + k • W y; let W' : Tensor := fun y => c • W y + (-k) • U y
+        chargeOf sphProb C U' = q ∧ chargeOf sphProb C W' = 0 ∧ ExteriorMatch θ R h w κ C Q J j e (some (W',U'))) ∧
+        (R < q → L < Q.1)) ∧
+    (∀ (q V : B → ℝ) (U : I → B → ℝ), ContDiff ℝ ∞ q → ContDiff ℝ ∞ V → (∀ i, ContDiff ℝ ∞ (U i)) →
+      (∀ r > a, ∀ x : Sph, let y := n x; let b := (r,y)
+        ∑ i, y i * U i b = 0 ∧ dr q b = κ r y * q b ∧
+        (∀ i, r^2 * (∑ k, h k i b * dr (U k) b) = 2*q b*w i b - D i (fun t => q (r,t)) y) ∧
+        q b * p b = (∑ i, D i (fun t => U i (r,t)) y) - V b/r^2) →
+      Tendsto (fun r => ∫ x, ‖q (r,n x)-1‖ ∂sphProb) atTop (𝓝 0) →
+      Tendsto (fun r => ∫ x, ‖(WithLp.toLp 2 (fun i => U i (r,n x)) : E3)‖ ∂sphProb) atTop (𝓝 0) →
+      (∀ r, Integrable (fun x => r - V (r,n x)) sphProb ∧
+        Integrable (fun x => (r - V (r,n x)) • (x:E3)) sphProb) ∧
+      Tendsto (fun r => N (fun x => r - V (r,n x))) atTop (𝓝 Q) ∧
+      ∀ m : Sph → ℝ, Integrable m sphProb →
+        Tendsto (fun r => ∫ x, ‖(r - V (r,n x))/2 - m x‖ ∂sphProb) atTop (𝓝 0) →
+        Q = (∫ x, m x ∂sphProb, ∫ x, m x • (x:E3) ∂sphProb)) ∧
+    ∃ (ρ : ℝ → Sph → ℝ) (F : ℝ → V3 → V3) (b : ℝ → ℝ),
+      let Z (τ r : ℝ) (x : Sph) := let y := n x
+        z (r,y) + r * (K r y - 1 + divW r y + τ * sq w r y)
+      let Y (r : ℝ) (x : Sph) := (WithLp.toLp 2 (F r (n x)) : E3)
+      Tendsto (fun r => √r * b r) atTop (𝓝 0) ∧
+      (∀ᶠ r in atTop, (∀ x, |ρ r x - 1| ≤ b r) ∧
+        (∀ i x, |F r (n x) i - n x i| ≤ b r ∧ ∀ k, |D k (fun y => F r y i - y i) (n x)| ≤ b r) ∧
+        (∀ x, 0 < ρ r x) ∧ (∀ x, ContDiffAt ℝ 1 (F r) (n x)) ∧
+        (∃ φ : Sph ≃ₜ Sph, ∃ G : V3 → V3, ContDiff ℝ 1 G ∧
+          (∀ x, n (φ x) = F r (n x)) ∧ ∀ x, n (φ.symm x) = G (n x)) ∧
+        (∀ x u v, u ⬝ᵥ u = 1 → v ⬝ᵥ v = 1 → u ⬝ᵥ v = 0 → u ⨯₃ v = n x →
+          0 < fderiv ℝ (F r) (n x) u ⬝ᵥ (fderiv ℝ (F r) (n x) v ⨯₃ F r (n x))) ∧
+        (∀ x u v, n x ⬝ᵥ u = 0 → n x ⬝ᵥ v = 0 →
+          (∑ i, (∑ k, h k i (r,n x) * u k) * v i) = ρ r x ^ 2 *
+            (fderiv ℝ (F r) (n x) u ⬝ᵥ fderiv ℝ (F r) (n x) v)) ∧
+        ∀ τ, Integrable (fun x => ρ r x * Z τ r x) sphProb ∧
+          Integrable (fun x => (ρ r x * Z τ r x) • Y r x) sphProb) ∧
+      ∀ τ, Tendsto (fun r => M (ρ r) (Y r) (Z τ r)) atTop (𝓝 Q)
+
+
+
+open scoped ContDiff in
+open NullPenrose.Uniformization.Bondi NullPenrose.Uniformization.Bondi.Rest.Affine
+  NullPenrose.Uniformization.Bondi.Luminosity in
+set_option maxHeartbeats 1800000 in
+theorem bondi : Bondi := by
+  unfold Bondi
+  rw [sphProb_eq]
+  intro h w J p j e C a ha hh hw hJ hp hj he hC hC₀ I T n E D g H z profile
+    hH hW hj₀ he₀ hz₀ A B₁ Γ B₂ K S κ L up sq divW hg hconn hz d v pressure hCa hpres M N P R
+  let X : Fields := ⟨fun i k => ⟨h i k,hh i k⟩,fun i => ⟨w i,hw i⟩,
+    ⟨p,hp⟩,⟨j,hj⟩,⟨e,he⟩,fun i => ⟨J i,hJ i⟩⟩
+  let G : Cut := ⟨C,hC₀,hC⟩
+  choose H₀ hH₀ tH using hH
+  choose W₀ hW₀ tW using hW
+  obtain ⟨j₀,hj₁,tj⟩ := hj₀
+  obtain ⟨e₀,he₁,te⟩ := he₀
+  obtain ⟨z₀,hz₁,tz⟩ := hz₀
+  have hreg (i k : Fin 3) : ContDiff ℝ ∞ (SkyFamily.perturb X i k) := by
+    refine (hh i k).sub ?_
+    unfold Ambient.sphere
+    fun_prop
+  let Y : Compact.Profiles X :=
+    ⟨H₀,W₀,z₀,j₀,e₀,fun i k => ⟨hreg i k,hH₀ i k,tH i k⟩,
+      fun i => ⟨hw i,hW₀ i,tW i⟩,⟨X.z.smooth,hz₁,tz⟩,⟨hj,hj₁,tj⟩,⟨he,he₁,te⟩⟩
+  have s := Y.solves ⟨3,show (2:ℝ)<3 by norm_num⟩ ha hg hconn hz
+  obtain ⟨ht,hi,-⟩ := Y.complete G s hCa hpres
+  have hr := Transport.Reading.schwarzschild_explicit G (Y.orders s) s Y.differentiated hCa hpres
+  rw [exterior_match] at hr
+  refine ⟨fun r => ?_,Y.variation a,_,Y.normalized,ht,hi,hr,?_,?_,?_⟩
+  · have hn := X.normalized_integrals r
+    simpa only [one_mul] using! And.intro hn.time.int hn.space.int
+  · intro W U hW hU hD
+    obtain ⟨F,G',rfl,rfl,hs⟩ := maxwell_source (Y.orders s) s hW hU hD
+    have hc := Transport.Light.charged_explicit G (Y.orders s) s Y.differentiated hCa hpres hs
+    dsimp only at hc
+    rw [exterior_charged] at hc
+    have hi (A : ShearedFit.Horizon.Gaussian.EM.TwoForm) :=
+      Potential.Schauder.integrable_of_cont (((G.smooth.continuous.comp Potential.continuous_pt).pow 2).mul
+        ((Transport.initialFlux_continuous G A).comp Potential.continuous_pt))
+    exact ⟨hi F,hi G',hc⟩
+  · intro q V U hq hV hU hQ nq nU
+    let B' : Sachs := ⟨⟨q,hq⟩,fun i => ⟨U i,hU i⟩,⟨V,hV⟩⟩
+    have hc : B'.Coordinates X a :=
+      ⟨fun r t x => (hQ r t x).1,fun r t x => (hQ r t x).2.1,
+        fun r t x => (hQ r t x).2.2.1,fun r t x => (hQ r t x).2.2.2⟩
+    have hn : B'.Normalized := ⟨nq,nU⟩
+    refine ⟨fun r => ?_,Y.sachs s hc hn,?_⟩
+    · have h : Continuous (fun x => r - B'.V.atPoint r x) :=
+        continuous_const.sub (B'.V.point_cont r)
+      exact ⟨Potential.Schauder.integrable_of_cont h,
+        Potential.Schauder.integrable_of_cont (h.smul continuous_subtype_val)⟩
+    intro m hm hl
+    obtain ⟨h₁,h₂⟩ := hc.mass_aspect hn s Y.normalized hm hl
+    exact Prod.ext h₁.eq.symm h₂.eq.symm
+  obtain ⟨ρ,F,b,hb,hcuts,hlim⟩ := Y.physical s
+  refine ⟨ρ,F,b,hb,?_,hlim⟩
+  filter_upwards [hcuts] with r hr
+  obtain ⟨⟨hρ,hF⟩,hρ₀,hφ,hm,hf⟩ := hr
+  exact ⟨hρ,hF,hρ₀,hφ.smooth,hφ.inverse,fun x u v h₁ h₂ h₃ h₄ =>
+    hφ.positive x u v ⟨h₁,h₂,h₃,h₄⟩,hm,fun τ => ⟨(hf τ).time.int,(hf τ).space.int⟩⟩
+end FiniteCut
+
+/-- The finite Penrose inequality with arbitrary shear and Λ = −3ν ≤ 0.
+The first clause uses the actual metric on the finite sheet. The observed density
+and momentum are computed on the uniformized terminal graph. Equality characterizes the
+full constrained radial fields in a common rest frame. The AdS and Bondi clauses identify the limiting charges
+from transported AdS graphs and a smooth luminosity expansion. The remaining clauses
+give Theorem 8 for a fitted zero-impact cone with matter, almost-everywhere rigidity,
+a vacuum break, a nonconstant delay and a positive-impact check of the fitting
+equations and strict inequality for the displayed shear and current formulas. -/
 theorem sheared_cone_penrose :
+    FiniteCut.Penrose ∧ FiniteCut.AdS ∧ FiniteCut.Bondi ∧
     (∀ (a : ℝ) (ζ : ℂ) (T u : ℝ × ℝ → ℝ) (α α₁ α₂ β β₁ β₂ : ℝ × ℝ → ℝ → ℂ)
       (j e : ℝ × ℝ → ℝ → ℝ) (p₀ : ℝ × ℝ → ℝ) (w Jm : ℝ × ℝ → ℝ → EuclideanSpace ℝ (Fin 2)),
       ShearedFit a ζ T u α α₁ α₂ β β₁ β₂ j e p₀ w Jm → (∀ ω, 0 ≤ p₀ ω) →
       (∀ ω, IntegrableOn (fun t => ((a / (t + a) ^ 3 : ℝ) : ℂ) * α ω t) (Ioi 0)) ∧
       shearAC α β ≤ shearEnergy u α β p₀ w e ∧
-      (shearEnergy u α β p₀ w e = shearAC α β → a = shearAC α β ∧ ζ = 0)) ∧
+      (shearEnergy u α β p₀ w e = shearAC α β ↔ a = shearAC α β ∧ ζ = 0 ∧
+        ∀ᵐ ω ∂skyProb, p₀ ω = 0 ∧ u ω = a ∧
+          (∀ s, 0 ≤ s → α ω s = ((s + a : ℝ) : ℂ) ∧ β ω s = 0 ∧ j ω s = 0) ∧
+          ∀ᵐ s ∂volume.restrict (Ioi (0 : ℝ)), w ω s = 0 ∧ e ω s = 0 ∧ Jm ω s = 0)) ∧
     (∃ (ζ : ℂ) (T u : ℝ × ℝ → ℝ) (α α₁ α₂ β β₁ β₂ : ℝ × ℝ → ℝ → ℂ) (j e : ℝ × ℝ → ℝ → ℝ)
       (Jm : ℝ × ℝ → ℝ → EuclideanSpace ℝ (Fin 2)),
       ShearedFit 1 ζ T u α α₁ α₂ β β₁ β₂ j e (fun _ => 0) (fun _ _ => 0) Jm ∧
@@ -918,7 +1604,9 @@ theorem sheared_cone_penrose :
       0 < a ∧ ContDiff ℝ 2 b ∧ (∀ x : V3, x ⬝ᵥ x = 1 → b x ⬝ᵥ x = 0) ∧
       (∀ ω, y ω < (3 * Real.sqrt 3 / 2 * a) ^ 2) ∧ ContDiff ℝ 1 u ∧ (∀ ω, 0 < un ω) ∧
       (∀ ω, 0 ≤ κ ω * y ω ∧ κ ω * y ω ≤ un ω / 2) ∧ Continuous Cv ∧
-      (∀ ω, Cv ω ⬝ᵥ nS ω.1 ω.2 = 0) ∧
+      (∀ ω, Cv ω ⬝ᵥ nS ω.1 ω.2 = 0) ∧ (∀ ω, Cv ω = b (nS ω.1 ω.2)) ∧
+      (∃ F : ℝ → V3 → V3, (∀ s, 0 ≤ s → ContinuousOn (F s) {x | x ⬝ᵥ x = 1}) ∧
+        (∀ s x, x ⬝ᵥ x = 1 → F s x ⬝ᵥ x = 0) ∧ (∀ s ω, shCur b u κ Cv ω s = F s (nS ω.1 ω.2))) ∧
       ∫ ω, intercept a (Real.sqrt (y ω)) ∂skyProb = ∫ ω, un ω ∂skyProb ∧
       (∀ ω, (Lker a (Real.sqrt (y ω)) : ℂ) * (((divS b ω.1 ω.2 / 2 +
           (un ω - intercept a (Real.sqrt (y ω))) : ℝ) : ℂ) + ((curlS b ω.1 ω.2 / 2 : ℝ) : ℂ) * I) -
@@ -936,7 +1624,7 @@ theorem sheared_cone_penrose :
   have mS : (π, (0:ℝ)) ∈ skyRect := Set.mk_mem_prod ⟨hpi.le, le_rfl⟩ ⟨le_rfl, by positivity⟩
   have mE : (π / 2, (0:ℝ)) ∈ skyRect :=
     Set.mk_mem_prod ⟨by positivity, by linarith⟩ ⟨le_rfl, by positivity⟩
-  refine ⟨fun a ζ T u α α₁ α₂ β β₁ β₂ j e p₀ w Jm hF hp0 => ?_, ?_, ?_, ?_⟩
+  refine ⟨FiniteCut.penrose, FiniteCut.ads, FiniteCut.bondi, fun a ζ T u α α₁ α₂ β β₁ β₂ j e p₀ w Jm hF hp0 => ?_, ?_, ?_, ?_⟩
   · obtain ⟨ha, hray, hmean, hu, hρ, hρp, hCm⟩ := hF
     let X : ℝ × ℝ → NullPenrose.GeneralCoframeReduction.ShearRay := fun ω =>
       { T := T ω, hT := (hray ω).1, u := u ω, hTu := (hray ω).2.1,
@@ -964,6 +1652,7 @@ theorem sheared_cone_penrose :
           simp only [probReal_univ, one_smul]
           exact hmean.symm,
         fit_plus := fun ω => (hray ω).2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1,
+        int_radial := fun ω => (hray ω).2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2,
         int_u := hu, int_ri := hρ, int_p0 := hρp, int_Cm := hCm }
     have hA : C.aC = shearAC α β := by
       show Real.sqrt (∫ ω, C.ri ω ^ 2 ∂NullPenrose.SphereCalculus.skyProb) = _
@@ -974,13 +1663,11 @@ theorem sheared_cone_penrose :
       show (C.ray ω).u + C.ri ω ^ 2 * C.p0 ω + C.Cm ω = _
       rw [C.ri_sq ω]
       rfl
-    refine ⟨fun ω => (X ω).integrableOn_kα ha, ?_, fun heq => ?_⟩
+    refine ⟨fun ω => (X ω).integrableOn_kα ha, ?_, ?_⟩
     · rw [← hA, ← hE]
       exact C.energy_ge hp0
-    · have h := C.toFittedCone.rigidity hp0 C.Cm_nonneg
-        (fun ω => (C.ray ω).PicBulk_nonneg C.ha) (fun ω s _ => (C.ray ω).hj0 s)
-        (show C.Estar2 = C.aC by rw [hE, hA]; exact heq)
-      exact ⟨h.1.trans hA, h.2⟩
+    · rw [← hA, ← hE]
+      exact C.equality_iff hp0
   · open NullPenrose.GeneralCoframeReduction in
     have h0 : ∀ ω : ℝ × ℝ, shearDet (fun _ s => ((s + 1 : ℝ) : ℂ))
         (fun _ s => (((min s 1 - 1) / 2 : ℝ) : ℂ)) ω 0 = 3 / 4 := fun _ => wRay_ρ0
@@ -1014,13 +1701,6 @@ theorem sheared_cone_penrose :
       have := Real.sqrt_lt' (show (0:ℝ) < 2 by norm_num) |>.2 (show (3:ℝ) < 2 ^ 2 by norm_num)
       linarith
   · let C := NullPenrose.ShearedComplete.zCone
-    have hint : ∀ ω, IntegrableOn (fun s => ‖C.w ω s‖ ^ 2 + (C.ray ω).ρ s * C.e ω s) (Ioi 0) :=
-      fun ω => by
-        have h := ((NullPenrose.FiniteInequality.integral_Ioi_shift_inv_pow 2 (T := 0) (u := 1)
-          (by norm_num)).1).const_mul (Real.sin ω.1 ^ 2 / 64)
-        refine IntegrableOn.congr_fun h (fun s _ => ?_) measurableSet_Ioi
-        show _ = ‖NullPenrose.ShearedComplete.zw ω s‖ ^ 2 + (C.ray ω).ρ s * 0
-        rw [NullPenrose.ShearedComplete.zw_norm_sq, mul_zero, add_zero]
     have hA : C.aC = shearAC (fun ω => (C.ray ω).α) (fun ω => (C.ray ω).β) := by
       show Real.sqrt (∫ ω, C.ri ω ^ 2 ∂NullPenrose.SphereCalculus.skyProb) = _
       rw [integral_congr_ae (Eventually.of_forall fun ω => C.ri_sq ω)]
@@ -1031,7 +1711,7 @@ theorem sheared_cone_penrose :
       show (C.ray ω).u + C.ri ω ^ 2 * C.p0 ω + C.Cm ω = _
       rw [C.ri_sq ω]
       rfl
-    refine ⟨C.ζ, _, _, _, _, _, _, _, _, _, C.w, shearedFit_of_cone C hint, ?_,
+    refine ⟨C.ζ, _, _, _, _, _, _, _, _, _, C.w, shearedFit_of_cone C, ?_,
       ⟨(0, 0), mN, (π, 0), mS, ?_⟩, fun ω => ?_, ⟨(π / 2, 0), mE, 0, le_rfl, ?_⟩, ?_⟩
     · show ((-1 / 16 : ℝ) : ℂ) = -1 / 16
       push_cast; ring
@@ -1106,12 +1786,13 @@ theorem sheared_cone_penrose :
     refine ⟨C.a, C.b, C.u, C.κ, C.Cv, C.ζ, C.ha, C.hb, C.htan, fun ω => C.hsub ω.1 ω.2, C.hu,
       fun ω => C.hupos ω.1 ω.2, fun ω => ⟨mul_nonneg (C.hκ0 ω)
         (NullPenrose.SphereCalculus.dot_self_nonneg' _), C.hκu ω⟩, C.hCv, fun ω => ?_,
-      C.fit_mean, hplus, fun ω => ?_, NullPenrose.ShearedComplete.ShearedWitness.witness_b_ne,
+      fun _ => rfl, ?_, C.fit_mean, hplus, fun ω => ?_,
+      NullPenrose.ShearedComplete.ShearedWitness.witness_b_ne,
       ⟨(π / 2, 0), mE, fun hμ => ?_⟩, NullPenrose.ShearedComplete.ShearedWitness.witness_ζ_ne,
       ⟨(π / 2, 0), mE, 0, le_rfl, ?_⟩, hint, hsky, ?_⟩
-    · show NullPenrose.SphereCalculus.eφ ω.1 ω.2 ⬝ᵥ NullPenrose.SphereCalculus.nVec ω.1 ω.2 = 0
-      rw [dotProduct_comm]
-      exact NullPenrose.SphereCalculus.nVec_dot_eφ _ _
+    · exact NullPenrose.ShearedComplete.ShearedWitness.witness_Cv_tangent ω
+    · simp_rw [← hcur]
+      exact NullPenrose.ShearedComplete.ShearedWitness.witness_global.1
     · have h := (C.isDiag ω).integrableOn_kp
       rw [show (C.ray ω).R = NullPenrose.RayFamily.rayY C.a
         (NullPenrose.SphereCalculus.sqS C.b ω.1 ω.2) from rfl,
@@ -1178,24 +1859,11 @@ def cosDens (τ ν δ ε T x : ℝ) : ℝ :=
   cosR δ ε T x ^ 3 * (cosK δ ε T x + (2 / cosR δ ε T x) * cosp ν δ ε T x / 2 +
     sixDivZ ε (T / δ) x / cosR δ ε T x ^ 2 + τ * sixZsq ε (T / δ) x / cosR δ ε T x ^ 2 + ν)
 
-/-- **The coefficient `1/3` of Theorem 1 is sharp for every `ν ≥ 0` (Section 6, eq. (64),
-`sec:finish`), and the observed four-vector is monotone in `τ`.** (i) The zonal family
-`r = s + (1 + εx)²`, `q = r²γ`, `w = Z - d log r`, zero matter, on its nondegenerate domain
-`|ε| < 1`, `|x| ≤ 1`, `s ≥ 0` (where `r ≥ (1 - |ε|)² > 0`): focusing `r'' = 0`, the momentum
-constraint `w' + θw = d(1/r)` and the transverse constraint `(r²p)' = r²(-K_q + div_q w + |w|_q²)`
-hold, the angular divergences being certified by `HasDerivAt`; `r³F_{1/3} = 1 + 2ε² - 3ε²x²` on
-every level; `p₀ = 0`; with `a∘ = ⟨r_i²⟩^{1/2}` and `2𝓔_τ = ⟨R̃³F_τ⟩` at the cut `s = T > 0`
-(where `θ = 2/R̃`), the terminal density is integrable, `2𝓔_{1/3} > a∘` for `ε ≠ 0` (a scalar
-inequality, geometric for `|ε| < 1`), and every `τ < 1/3` has `2𝓔_τ < a∘` for small `ε ≠ 0`.
-(ii) With `Λ = -3ν`: on the same domain the rescaled family satisfies the momentum constraint and
-`(r²p)' = r²(-K_q + div_q w + |w|_q² - 3ν)`, has `p₀ = 0` and
-`R̃³(F_{1/3} + ν) = δ(1 + 2ε² - 3ε²x²) + νδ³(1 + εx)⁶`; its terminal density is integrable; and
-for every `ν ≥ 0`, with `2𝓔_τ = ⟨R̃³(F_τ + ν)⟩`, every `τ < 1/3` violates `2𝓔_τ ≥ a∘ + νa∘³` for
-some `δ, T > 0`, `0 < |ε| < 1`, while `τ = 1/3` satisfies it strictly for all of them. (iii) For
-any sky densities with `R³|Z|² ≥ 0`, the four-vector `𝐏_τ = ½⟨(1, n)R³(F₀ + τ|Z|² + ν)⟩` moves
-future-causally as `τ` increases: `𝓔_τ` and `𝓔_τ - |𝐃_τ|` are non-decreasing, and if `𝐏_{τ₁}` is
-future causal, so is `𝐏_{τ₂}`, with a larger Minkowski mass. -/
+/-- Sharpness of the coefficient 1/3 in Theorem 1. The deformed cuts give
+counterexamples for every smaller coefficient, including at Λ < 0. Increasing
+the coefficient adds a future causal vector to the observed four-momentum. -/
 theorem tau_one_third_sharpness :
+    FiniteCut.Sharp ∧
     (∀ ε s x : ℝ, |ε| < 1 → |x| ≤ 1 → 0 ≤ s →
       HasDerivAt (fun s => sixR ε s x) 1 s ∧
       HasDerivAt (fun x => (1 - x ^ 2) * sixZ ε s x) (sixDivZ ε s x) x ∧
@@ -1244,6 +1912,7 @@ theorem tau_one_third_sharpness :
       (∀ i, Integrable (fun ω => nS ω.1 ω.2 i * (R ω ^ 3 * (F₀ ω + ν))) skyProb) →
       E τ₁ ≤ E τ₂ ∧ E τ₁ - N τ₁ ≤ E τ₂ - N τ₂ ∧ (N τ₁ ≤ E τ₁ → N τ₂ ≤ E τ₂ ∧
         Real.sqrt (E τ₁ ^ 2 - N τ₁ ^ 2) ≤ Real.sqrt (E τ₂ ^ 2 - N τ₂ ^ 2)) := by
+  refine ⟨FiniteCut.sharp, ?_⟩
   have R := NullPenrose.SharpnessAndBochner.tau_one_third_realization
   have hϕpos : ∀ ε x : ℝ, |ε| < 1 → |x| ≤ 1 → 0 < 1 + ε * x := fun ε x hε hx => by
     have h1 : |ε * x| < 1 := by
@@ -1335,6 +2004,450 @@ def extremalRadius (ν Q : ℝ) : ℝ := Real.sqrt (2 * Q ^ 2 / (1 + Real.sqrt (
 def rnPhi (ν Q b : ℝ) : ℝ := b + ν * b ^ 3 + Q ^ 2 / b
 def chargedMass (ν Q aC : ℝ) : ℝ := rnPhi ν Q (max aC (extremalRadius ν Q)) / 2
 
+namespace FiniteCut
+/-- A single Gaussian null sheet, with an arbitrary increasing time T(r,x)
+on the exterior luminosity sections. Both bounds use the same initial cut.
+The second uses closed Maxwell two-forms related by the metric Hodge star. -/
+def IntegralSheet (h : Fin 3 → Fin 3 → B → ℝ) (w J : Fin 3 → B → ℝ)
+    (p j e : B → ℝ) (a : ℝ) (limit : ℝ × E3 → Prop) : Prop :=
+  ∀ (M : Tensor) (q : Field) (T b : ℝ → V3 → ℝ) (N : ℝ → V3 → Event),
+  let S := {x : V3 | x ⬝ᵥ x = 1}
+  let n (x : Sph) := WithLp.ofLp (x : E3)
+  let proj (x u : V3) := u - (x ⬝ᵥ u) • x
+  let pair (y : Event) (u v : V3) := u ⬝ᵥ y.2.2 = 0 ∧ v ⬝ᵥ y.2.2 = 0 ∧
+    M y (hor u) (hor u) = 1 ∧ M y (hor u) (hor v) = 0 ∧ M y (hor v) (hor v) = 1
+  let future (y c : Event) := c.2.2 ⬝ᵥ y.2.2 = 0 ∧ 0 ≤ c.1 ∧ 0 ≤ c.2.1 ∧ M y c c ≤ 0
+  let cut (r : ℝ) (x : V3) : Event := (T r x,0,x)
+  let V (r : ℝ) (x u : V3) : Event := (fderiv ℝ (T r) x u,0,u)
+  let χ (r : ℝ) (x u : V3) := M (cut r x) (fderiv ℝ (N r) x u) (V r x u) +
+    Γ M (cut r x) (V r x u) (N r x) (V r x u)
+  ContDiff ℝ 6 M → (∀ y u v, M y u v = M y v u) → (∀ y, y.2.2 ∈ S → ∀ u, M y (hor y.2.2) u = 0) →
+  (∀ x u v, q (0,x) u ⬝ᵥ v = M (0,0,x) (hor v) (hor u)) →
+  (∀ s ≥ 0, ∀ x ∈ S, let y := (s,0,x)
+    (∀ c, M y ℓ c = -c.2.1 ∧ M y ℓ' c = -c.1) ∧
+    (∀ u, u ⬝ᵥ x = 0 → u ≠ 0 → 0 < M y (hor u) (hor u)) ∧
+    (s = 0 → ∃ u v, pair y u v ∧ 0 ≤ Γ M y (hor u) ℓ' (hor u) + Γ M y (hor v) ℓ' (hor v))) →
+  ContDiff ℝ 3 (fun z : B => T z.1 z.2) → ContDiff ℝ 2 (fun z : B => N z.1 z.2) →
+  (∀ r > a, ContDiff ℝ 6 (T r) ∧ ContDiff ℝ 1 (b r) ∧ ∀ x ∈ S,
+    let y := cut r x; let l := b r x • ℓ; let m := N r x
+    0 < T r x ∧ 0 < b r x ∧ HasDerivAt (fun t => T t x) (b r x) r ∧ m.2.2 ⬝ᵥ x = 0 ∧
+    M y m m = 0 ∧ M y m l = -1 ∧ ∀ u, u ⬝ᵥ x = 0 → M y m (V r x u) = 0) →
+  (∀ r > a, ∀ t : Sph, let x := n t; let y := cut r x
+    (∑ i, ∑ k, (h i i (r,x) * h k k (r,x) - h i k (r,x) * h i k (r,x))) = 2 ∧
+    (∀ u v, M y (hor (proj x u)) (hor (proj x v)) =
+      r^2 * (∑ i, (∑ k, h k i (r,x) * u k) * v i)) ∧
+    (∀ u v, pair y u v → χ r x u + χ r x v = p (r,x)) ∧
+    (∀ u, (fun i => w i (r,x)) ⬝ᵥ u =
+      -(M y (fderiv ℝ (b r) x (proj x u) • ℓ) (N r x) +
+        Γ M y (V r x (proj x u)) (b r x • ℓ) (N r x))) ∧
+    (∃ u v, pair y u v ∧ let G (c : Event) := b r x * stress M 0 y (hor u) (hor v) c
+      G (b r x • ℓ) = 2 * j (r,x) ∧ G (N r x) = e (r,x) ∧
+        ∀ d, G (V r x (proj x d)) = (fun i => J i (r,x)) ⬝ᵥ d)) →
+  let A (x : Sph) := area q (0,n x)
+  let R := √(∫ x, A x ∂sphProb)
+  ((∀ s ≥ 0, ∀ x ∈ S, let y := (s,0,x)
+    ∃ u v, pair y u v ∧ ∀ c, future y c → 0 ≤ stress M 0 y (hor u) (hor v) c) →
+    ∃ P, limit P ∧ Integrable A sphProb ∧ 0 < R ∧
+      ‖P.2‖ < P.1 ∧ √(‖P.2‖^2 + (R/2)^2) ≤ P.1) ∧
+  ∀ W U : Tensor, ContDiff ℝ 2 W → ContDiff ℝ 2 U →
+  (∀ y c d, W y c d = -W y d c) → (∀ y c d, U y c d = -U y d c) →
+  let closed (F : Tensor) (y : Event) := ∀ c d f : Event, c.2.2 ⬝ᵥ y.2.2 = 0 →
+    d.2.2 ⬝ᵥ y.2.2 = 0 → f.2.2 ⬝ᵥ y.2.2 = 0 →
+    fderiv ℝ F y c d f + fderiv ℝ F y d f c + fderiv ℝ F y f c d = 0
+  (∀ s ≥ 0, ∀ x ∈ S, let y := (s,0,x)
+    closed W y ∧ closed U y ∧ ∃ u v, pair y u v ∧
+    let i := hor u; let j := hor v
+    let tr₂ (f : Event → Event → ℝ) := f i i + f j j - f ℓ ℓ' - f ℓ' ℓ
+    let dot (f g : Event → ℝ) := f i*g i + f j*g j - f ℓ*g ℓ' - f ℓ'*g ℓ
+    let row (c : Event) := ![-M y c ℓ',-M y c ℓ,M y c i,M y c j]
+    let vol c d f g := (Matrix.of ![row c,row d,row f,row g]).det
+    let Z (c d : Event) := dot (W y c) (W y d)
+    (∀ c d : Event, c.2.2 ⬝ᵥ x = 0 → d.2.2 ⬝ᵥ x = 0 →
+      U y c d = tr₂ (fun f g => dot (vol c d f) (W y g)) / 2) ∧
+    ∀ c, future y c → 0 ≤ stress M 0 y i j c - 2 * (Z ℓ c - (M y ℓ c / 4) * tr₂ Z)) →
+  let E (t : Sph) := A t * W (0,0,n t) ℓ ℓ'
+  let B' (t : Sph) := let x := n t; let f i j := W (0,0,x) (hor (Pi.single i 1)) (hor (Pi.single j 1))
+    ![f 1 2,f 2 0,f 0 1] ⬝ᵥ x
+  let Q := √((∫ x, E x ∂sphProb)^2 + (∫ x, B' x ∂sphProb)^2)
+  ∃ P, limit P ∧ Integrable A sphProb ∧ 0 < R ∧ ‖P.2‖ < P.1 ∧
+    Integrable E sphProb ∧ Integrable B' sphProb ∧ √(‖P.2‖^2 + chargedMass 0 Q R ^ 2) ≤ P.1
+
+open scoped ContDiff in
+/-- Translation moments and the uncharged and Maxwell bounds with finite
+integral energy. The rotation fields give the W¹,p norm on the round sky. -/
+def IntegralBondi : Prop :=
+  ∀ (h : Fin 3 → Fin 3 → B → ℝ) (w J : Fin 3 → B → ℝ) (p j e : B → ℝ) (a t : ℝ),
+    0 < a → 2 < t → (∀ i k, ContDiff ℝ ∞ (h i k)) → (∀ i, ContDiff ℝ ∞ (w i)) →
+    (∀ i, ContDiff ℝ ∞ (J i)) → ContDiff ℝ ∞ p → ContDiff ℝ ∞ j → ContDiff ℝ ∞ e →
+    let I := Fin 3
+    let T := I → I → V3 → ℝ
+    let n (x : Sph) := WithLp.ofLp (x : E3)
+    let E (y : V3) (i : I) := (Pi.single i 1 : V3) - (y ⬝ᵥ (Pi.single i 1 : V3)) • y
+    let D (i : I) (f : V3 → ℝ) y := fderiv ℝ f y (E y i)
+    let g (i k : I) (y : V3) := (if i = k then 1 else 0) - y i * y k
+    let H (r : ℝ) (i k : I) (y : V3) := h i k (r,y) - g i k y
+    let z (b : B) := b.1^2 * p b + b.1
+    let A (r : ℝ) (i k : I) y := (if i = k then 1 else 0) +
+      ((∑ l, H r l l y) * g i k y - H r i k y)
+    let B₁ (L : T) (l i k : I) y := D l (L i k) y + y i * L l k y + y k * L i l y
+    let Γ (r : ℝ) (l i k : I) y := ∑ b, A r l b y *
+      ((B₁ (H r) i k b y + B₁ (H r) k i b y - B₁ (H r) b i k y) / 2)
+    let B₂ (r : ℝ) (l b i k : I) y := D l (Γ r b i k) y + y b * Γ r l i k y +
+      y i * Γ r b l k y + y k * Γ r b i l y
+    let K (r : ℝ) (y : V3) := (∑ i, ∑ k, A r i k y * (g i k y + ∑ l,
+      (B₂ r l l i k y - B₂ r k l i l y + ∑ b,
+        (Γ r l l b y * Γ r b i k y - Γ r l k b y * Γ r b i l y)))) / 2
+    let S (r : ℝ) (i k : I) (y : V3) := ∑ l, A r l i y * dr (h k l) (r,y)
+    let κ (r : ℝ) (y : V3) := r/2 * ((∑ i, ∑ k, (S r i k y/2) * (S r k i y/2)) + 2*j (r,y))
+    let L (r : ℝ) (k : I) (y : V3) := ∑ i, (B₁ (S r) i i k y + ∑ b,
+      (Γ r i i b y * S r b k y - Γ r b i k y * S r i b y)) / 2
+    let up (f : I → B → ℝ) (r : ℝ) (i : I) (y : V3) := ∑ k, A r i k y * f k (r,y)
+    let sq (f : I → B → ℝ) (r : ℝ) (y : V3) := ∑ i, f i (r,y) * up f r i y
+    let divW (r : ℝ) (y : V3) := ∑ i, (D i (up w r i) y + y i * up w r i y +
+      ∑ k, Γ r i i k y * up w r k y)
+    let axis (i : I) (y : V3) := ![![0,-y 2,y 1],![y 2,0,-y 0],![-y 1,y 0,0]] i
+    let lp (f : V3 → ℝ) := (∫ x : Sph, |f (n x)| ^ t ∂sphProb) ^ (1/t)
+    let W (f : B → ℝ) (r : ℝ) := lp (fun y => f (r,y)) +
+      ‖fun i => lp (fun y => fderiv ℝ f (r,y) (0,axis i y))‖
+    (∀ i k (φ : E3 → ℝ), ContDiff ℝ ∞ φ →
+      Tendsto (fun r => ∫ x : Sph, H r i k (n x) * φ (x:E3) ∂sphProb) atTop (𝓝 0)) →
+    IntegrableOn (fun r => r^2 * ((∑ i, ∑ k, W (dr (h i k)) r)^2 + W j r +
+      ∫ x : Sph, ‖e (r,n x)‖ ∂sphProb)) (Ioi a) →
+    let M (ρ : Sph → ℝ) (F : Sph → E3) (f : Sph → ℝ) :=
+      ((∫ x, ρ x * f x ∂sphProb)/2, (2:ℝ)⁻¹ • ∫ x, (ρ x * f x) • F x ∂sphProb)
+    let N := M (fun _ => 1) (fun x => (x : E3))
+    let P (r : ℝ) := N (fun x => z (r,n x))
+    let limit (Q : ℝ × E3) :=
+      (∀ r, Integrable (fun x => z (r,n x)) sphProb ∧ Integrable (fun x => z (r,n x) • (x:E3)) sphProb) ∧
+      IntegrableOn (deriv P) (Ioi a) ∧ Tendsto P atTop (𝓝 Q) ∧
+      (∀ (q V : B → ℝ) (U : I → B → ℝ), ContDiff ℝ ∞ q → ContDiff ℝ ∞ V → (∀ i, ContDiff ℝ ∞ (U i)) →
+        (∀ r > a, ∀ x : Sph, let y := n x; let b := (r,y)
+          ∑ i, y i * U i b = 0 ∧ dr q b = κ r y * q b ∧
+          (∀ i, r^2 * (∑ k, h k i b * dr (U k) b) = 2*q b*w i b - D i (fun t => q (r,t)) y) ∧
+          q b * p b = (∑ i, D i (fun t => U i (r,t)) y) - V b/r^2) →
+        Tendsto (fun r => ∫ x, ‖q (r,n x)-1‖ ∂sphProb) atTop (𝓝 0) →
+        Tendsto (fun r => ∫ x, ‖(WithLp.toLp 2 (fun i => U i (r,n x)) : E3)‖ ∂sphProb) atTop (𝓝 0) →
+        (∀ r, Integrable (fun x => r - V (r,n x)) sphProb ∧ Integrable (fun x => (r - V (r,n x)) • (x:E3)) sphProb) ∧
+        Tendsto (fun r => N (fun x => r - V (r,n x))) atTop (𝓝 Q) ∧ ∀ m : Sph → ℝ, Integrable m sphProb →
+          Tendsto (fun r => ∫ x, ‖(r - V (r,n x))/2 - m x‖ ∂sphProb) atTop (𝓝 0) →
+          Q = (∫ x, m x ∂sphProb, ∫ x, m x • (x:E3) ∂sphProb)) ∧
+      ∃ (ρ : ℝ → Sph → ℝ) (F : ℝ → V3 → V3) (b : ℝ → ℝ),
+        let Z (τ r : ℝ) (x : Sph) := let y := n x
+          z (r,y) + r * (K r y - 1 + divW r y + τ * sq w r y)
+        let Y (r : ℝ) (x : Sph) := (WithLp.toLp 2 (F r (n x)) : E3)
+        Tendsto (fun r => √r * b r) atTop (𝓝 0) ∧ (∀ᶠ r in atTop, (∀ x, |ρ r x - 1| ≤ b r) ∧
+          (∀ i x, |F r (n x) i - n x i| ≤ b r ∧ ∀ k, |D k (fun y => F r y i - y i) (n x)| ≤ b r) ∧
+          (∀ x, 0 < ρ r x) ∧ (∀ x, ContDiffAt ℝ 1 (F r) (n x)) ∧ (∃ φ : Sph ≃ₜ Sph, ∃ G : V3 → V3, ContDiff ℝ 1 G ∧
+            (∀ x, n (φ x) = F r (n x)) ∧ ∀ x, n (φ.symm x) = G (n x)) ∧
+          (∀ x u v, u ⬝ᵥ u = 1 → v ⬝ᵥ v = 1 → u ⬝ᵥ v = 0 → u ⨯₃ v = n x →
+            0 < fderiv ℝ (F r) (n x) u ⬝ᵥ (fderiv ℝ (F r) (n x) v ⨯₃ F r (n x))) ∧
+          (∀ x u v, n x ⬝ᵥ u = 0 → n x ⬝ᵥ v = 0 → (∑ i, (∑ k, h k i (r,n x) * u k) * v i) = ρ r x ^ 2 *
+              (fderiv ℝ (F r) (n x) u ⬝ᵥ fderiv ℝ (F r) (n x) v)) ∧
+          ∀ τ, Integrable (fun x => ρ r x * Z τ r x) sphProb ∧ Integrable (fun x => (ρ r x * Z τ r x) • Y r x) sphProb) ∧
+        ∀ τ, Tendsto (fun r => M (ρ r) (Y r) (Z τ r)) atTop (𝓝 Q)
+
+    ((∀ r > a, ∀ x : Sph, let y := n x; let b := (r,y)
+      (∀ i k, h i k b = h k i b) ∧ (∀ k, ∑ i, y i * h i k b = 0) ∧ (∑ i, ∑ k, (h i i b * h k k b - h i k b * h i k b)) = 2 ∧
+      ∑ i, y i * w i b = 0 ∧ ∑ i, y i * J i b = 0 ∧ 0 ≤ j b ∧ 0 ≤ e b ∧ sq J r y ≤ 4*r^2*(j b * e b)) →
+    (∀ r > a, ∀ x : Sph, ∀ i, let y := n x
+      2*r*w i (r,y) + r^2*dr (w i) (r,y) = r^2*(-L r i y + D i (κ r) y + J i (r,y))) →
+    (∀ r > a, ∀ x : Sph, let y := n x
+      dr z (r,y) + κ r y * z (r,y) = 1 - K r y + divW r y + sq w r y + r * κ r y + r^2 * e (r,y)) →
+      ∃ Q, limit Q) ∧ IntegralSheet h w J p j e a limit
+
+section IntegralProof
+
+open NullPenrose.ShearedFit.Horizon.Gaussian in
+private theorem stress_eq (g : Raw) (y i j a : Event) :
+    stress g.g 0 y i j a = g.einstein 0 y i j ℓ a := by rfl
+
+open NullPenrose.Uniformization.Bondi.Luminosity
+open NullPenrose.ShearedFit.Horizon.Gaussian in
+set_option maxHeartbeats 1600000 in
+private theorem integralSheet_of_curvature {X : Fields} {a : ℝ} {t : Ex}
+    {limit : ℝ × E3 → Prop} (ha : 0 < a) (E₀ : Fields.Cylinder.Foliation.Exterior X t a)
+    (hl : X.Solves t a → ∃ P, Tendsto X.normalized atTop (𝓝 P) ∧ limit P) :
+    IntegralSheet (fun i k => (X.g i k).val) (fun i => (X.w i).val)
+      (fun i => (X.J i).val) X.pressure.val X.j.val X.e.val a limit := by
+  unfold IntegralSheet
+  rw [sphProb_eq]
+  intro M q T b N S n proj pair future cut V χ hs hm hn hq hg hT hN ht hf A R
+  let g : Raw := ⟨M,hs.of_le (by norm_num),hm,hn⟩
+  have split (s : ℝ) (hs : 0 ≤ s) (x : V3) (hx : x ∈ S) : g.Split (s,0,x) :=
+    ⟨hx,fun c => ((hg s hs x hx).1 c).1,fun c => ((hg s hs x hx).1 c).2⟩
+  have frame (s : ℝ) (hs : 0 ≤ s) (x : V3) (hx : x ∈ S) (u v : V3)
+      (hp : pair (s,0,x) u v) :
+      (Tetrad.standard (hor u) (hor v)).Valid g (s,0,x) :=
+    (show g.ScreenPair (s,0,x) u v from
+      ⟨hp.1,hp.2.1,hp.2.2.1,hp.2.2.2.1,hp.2.2.2.2⟩).valid (split s hs x hx)
+  let C : Fields.Cylinder := ⟨g,hs,split,fun s h x hx => (hg s h x hx).2.1,by
+    intro x hx
+    obtain ⟨u,v,hv,hi⟩ := (hg 0 le_rfl x hx).2.2 rfl
+    exact ⟨hor u,hor v,frame 0 le_rfl x hx u v hv,hi⟩⟩
+  let L : C.Foliation a :=
+    ⟨T,b,N,fun r h => (ht r h).1,fun r h => (ht r h).2.1,
+      fun r _ => (hN.of_le (by norm_num)).comp (contDiff_const.prodMk contDiff_id),
+      fun r h x hx => ((ht r h).2.2 x hx).1,
+      fun r h x hx => ((ht r h).2.2 x hx).2.1,
+      fun r h x hx => ((ht r h).2.2 x hx).2.2.1,
+      fun r h x hx => ((ht r h).2.2 x hx).2.2.2.1,
+      fun r h x hx => ((ht r h).2.2 x hx).2.2.2.2.1,
+      fun r h x hx => ((ht r h).2.2 x hx).2.2.2.2.2.1,
+      fun r h x hx => ((ht r h).2.2 x hx).2.2.2.2.2.2⟩
+  have H : L.Physical X := by
+    refine ⟨⟨hT,hN⟩,ha,fun r hr x => (hf r hr x).1,fun r hr x => (hf r hr x).2.1,
+      ?_,fun r hr x => (hf r hr x).2.2.2.1,?_⟩
+    · intro r hr x u v hv
+      exact (hf r hr x).2.2.1 u v ⟨hv.hu,hv.hv,hv.huu,hv.huv,hv.hvv⟩
+    intro r hr x
+    obtain ⟨u,v,hv,h₁,h₂,h₃⟩ := (hf r hr x).2.2.2.2
+    let Y := cut r (n x)
+    let l := b r (n x) • ℓ
+    let A := Tetrad.standard (hor u) (hor v)
+    have he (c : Event) :
+        A.einstein g 0 Y l c = b r (n x) * stress M 0 Y (hor u) (hor v) c := by
+      have hx : A.einstein g 0 Y l c = b r (n x) • A.einstein g 0 Y ℓ c :=
+        (A.einstein_first g Y 0 c).map_smul _ ℓ
+      rw [hx,smul_eq_mul]
+      exact congrArg (b r (n x) * ·) ((Tetrad.einstein_standard g 0 Y (hor u) (hor v) ℓ c).trans
+        (stress_eq g Y (hor u) (hor v) c).symm)
+    have hh := (ht r hr).2.2 (n x) (Potential.pt_dot_self x)
+    exact ⟨A,frame _ hh.1.le _ (Potential.pt_dot_self x) u v hv,
+      (he l).trans h₁,(he _).trans h₂,fun d => (he _).trans (h₃ d)⟩
+  have hA : A = EM.initialDensity C.M := by
+    funext x
+    have h₀ : q (0,n x) = C.screen 0 (n x) := by
+      ext u i
+      have he := (hq (n x) u (Pi.single i 1)).trans (C.screen_pair 0 (n x) _ _).symm
+      simpa using he
+    dsimp only [A,area]
+    rw [h₀]
+    rfl
+  have hR : R = C.areaRadius := by dsimp only [R]; rw [hA]; rfl
+  rw [hR]
+  constructor
+  · intro hd
+    have hD : C.Dominant := by
+      intro s hs x hx
+      obtain ⟨u,v,hv,he⟩ := hd s hs x hx
+      exact ⟨hor u,hor v,frame s hs x hx u v hv,
+        fun c hc => (he c hc).trans_eq (stress_eq g _ _ _ c)⟩
+    have h := H.solves E₀ hD
+    obtain ⟨P,hP,he⟩ := hl h
+    exact ⟨P,he,hA.symm ▸ H.represents.area_integral h,H.represents.area_positive h,
+      H.represents.simple_bound h hP hD⟩
+  intro W U hW hU sW sU closed hc E B' Q
+  let F : EM.TwoForm := ⟨W,hW,sW⟩
+  let G : EM.TwoForm := ⟨U,hU,sU⟩
+  have hC : C.Charged F G := by
+    refine ⟨fun s hs x hx => (hc s hs x hx).1,fun s hs x hx => (hc s hs x hx).2.1,?_,?_⟩
+    · intro s hs x hx
+      obtain ⟨u,v,hv,hh,_⟩ := (hc s hs x hx).2.2
+      exact ⟨_,frame s hs x hx u v hv,hh⟩
+    intro s hs x hx
+    obtain ⟨u,v,hv,_,hr⟩ := (hc s hs x hx).2.2
+    refine ⟨_,frame s hs x hx u v hv,fun c h => ?_⟩
+    rw [EM.TwoForm.residual,Tetrad.einstein_standard]
+    have hj : stress M 0 (s,0,x) (hor u) (hor v) c =
+        C.M.einstein 0 (s,0,x) (hor u) (hor v) ℓ c := stress_eq g _ _ _ _
+    have hh := hr c h
+    rw [hj] at hh
+    exact hh
+  have hD := Fields.Cylinder.charged_dominant hC
+  have h := H.solves E₀ hD
+  obtain ⟨P,hP,he⟩ := hl h
+  have hQ : Q = EM.initialCharge C.M F := by
+    dsimp only [Q,E]
+    rw [hA]
+    rfl
+  rw [hQ]
+  refine ⟨P,he,hA.symm ▸ H.represents.area_integral h,H.represents.area_positive h,
+    (H.represents.simple_bound h hP hD).1,?_,(H.represents.flux_integrals h F).2,
+    H.represents.charged_bound h hP hC H.matter⟩
+  dsimp only [E]
+  rw [hA]
+  exact (H.represents.flux_integrals h F).1
+
+open scoped ContDiff in
+set_option maxHeartbeats 1800000 in
+theorem integralBondi : IntegralBondi := by
+  unfold IntegralBondi
+  rw [sphProb_eq]
+  intro h w J p j e a t ha ht hh hw hJ hp hj he I T n E D g H z A B₁ Γ B₂ K S κ L up sq divW
+    axis lp W hd hi M N P limit
+  let X : Fields := ⟨fun i k => ⟨h i k,hh i k⟩,fun i => ⟨w i,hw i⟩,
+    ⟨p,hp⟩,⟨j,hj⟩,⟨e,he⟩,fun i => ⟨J i,hJ i⟩⟩
+  have hl (s : X.Solves ⟨t,ht⟩ a) : ∃ Q, Tendsto X.normalized atTop (𝓝 Q) ∧ limit Q := by
+    obtain ⟨Q,hQ,_⟩ := s.common_limit
+    refine ⟨Q,hQ,fun r => ?_,s.variation,hQ,?_,?_⟩
+    · have hn := X.normalized_integrals r
+      simpa only [one_mul] using! And.intro hn.time.int hn.space.int
+    · intro q V U hq hV hU hQ' nq nU
+      let B' : Sachs := ⟨⟨q,hq⟩,fun i => ⟨U i,hU i⟩,⟨V,hV⟩⟩
+      have hc : B'.Coordinates X a :=
+        ⟨fun r t x => (hQ' r t x).1,fun r t x => (hQ' r t x).2.1,
+          fun r t x => (hQ' r t x).2.2.1,fun r t x => (hQ' r t x).2.2.2⟩
+      have hn : B'.Normalized := ⟨nq,nU⟩
+      refine ⟨fun r => ?_,hc.identification hn s hQ,?_⟩
+      · have hc' : Continuous (fun x => r - B'.V.atPoint r x) :=
+          continuous_const.sub (B'.V.point_cont r)
+        exact ⟨Potential.Schauder.integrable_of_cont hc',
+          Potential.Schauder.integrable_of_cont (hc'.smul continuous_subtype_val)⟩
+      intro m hm hl
+      obtain ⟨h₁,h₂⟩ := hc.mass_aspect hn s hQ hm hl
+      exact Prod.ext h₁.eq.symm h₂.eq.symm
+    obtain ⟨ρ,F,b,hb,hcuts,hlim⟩ := s.observed_limit hQ
+    refine ⟨ρ,F,b,hb,?_,hlim⟩
+    filter_upwards [hcuts] with r hr
+    obtain ⟨⟨hρ,hF⟩,hρ₀,hφ,hm,hf⟩ := hr
+    exact ⟨hρ,hF,hρ₀,hφ.smooth,hφ.inverse,fun x u v h₁ h₂ h₃ h₄ =>
+      hφ.positive x u v ⟨h₁,h₂,h₃,h₄⟩,hm,fun τ => ⟨(hf τ).time.int,(hf τ).space.int⟩⟩
+  constructor
+  · intro hg hconn hz
+    obtain ⟨Q,_,hQ⟩ := hl (Fields.Integral.solves (X := X) (p := ⟨t,ht⟩) ha hg hconn hz hd hi)
+    exact ⟨Q,hQ⟩
+  exact integralSheet_of_curvature (X := X) (t := ⟨t,ht⟩) (limit := limit) ha ⟨hd,hi⟩ hl
+
+end IntegralProof
+
+/-- Theorem 17 with arbitrary shear. Both Maxwell fluxes are computed on the tilted
+graph. Only the stress remaining after subtraction of the Maxwell stress tensor
+is required to satisfy the dominant energy condition. -/
+def Charged : Prop :=
+  ∀ (S : Sheet) (W : B → V3) (e p : B → ℝ) (ν : ℝ) (X Y : B → ℝ) (V : B → V3),
+    ContDiff ℝ 1 W → Continuous e → Continuous p → (∀ x, x ⬝ᵥ x = 1 → 0 ≤ p (0,x)) →
+    S.Cross W e p ν → 0 ≤ ν → Continuous X → Continuous Y → ContDiff ℝ 2 V →
+    (∀ z, z.2 ⬝ᵥ z.2 = 1 → V z ⬝ᵥ z.2 = 0) →
+    let A := area S.q
+    let U := J S.q V
+    let H := fun z : B => crossProduct (V z) z.2
+    (∀ w : Sky, ∀ s ∈ Ioo 0 (S.T (n w)),
+      HasDerivAt (fun t => A (t,n w) * X (t,n w)) (div U s w) s ∧
+      HasDerivAt (fun t => A (t,n w) * Y (t,n w)) (div H s w) s) →
+    (∀ w : Sky, ∀ s ∈ Icc 0 (S.T (n w)),
+      let z := (s,n w)
+      let M := inv₂ (g S.q w s)
+      let o := S.optics W w s
+      let T := project w (V z)
+      let I := o.2.2 - (2:ℝ) • (X z • T - Y z • project w (crossProduct z.2 (U z)))
+      let j := o.2.1 - (M *ᵥ T) ⬝ᵥ T
+      let b := e z - (X z ^ 2 + Y z ^ 2)
+      0 ≤ j ∧ 0 ≤ b ∧ (M *ᵥ I) ⬝ᵥ I ≤ 4*j*b) →
+    let a := √(∫ w, √(g S.q w 0).det ∂skyProb)
+    let Q := fun f : B → ℝ => ∫ w, A (0,n w) * f (0,n w) ∂skyProb
+    let q := √(Q X ^ 2 + Q Y ^ 2)
+    let F := fun w : Sky =>
+      let x := n w
+      let z := (S.T x,x)
+      let l := fderiv ℝ S.T x
+      S.observed W p ν w + ((A z * X z + l (U z))^2 + (A z * Y z + l (H z))^2) / S.R x
+    let Z := fun w => F w • (WithLp.toLp 2 (n w) : E3)
+    let D := (1/2 : ℝ) • ∫ w, Z w ∂skyProb
+    let E := (∫ w, F w ∂skyProb)/2
+    Integrable (fun w => √(g S.q w 0).det) skyProb ∧ 0 < a ∧
+    (∀ f : B → ℝ, Continuous f → Integrable (fun w => A (0,n w) * f (0,n w)) skyProb) ∧
+    Integrable F skyProb ∧ Integrable Z skyProb ∧ ‖D‖ < E ∧ √(‖D‖^2 + chargedMass ν q a ^ 2) ≤ E ∧
+      (E = √(‖D‖^2 + chargedMass ν q a ^ 2) ↔ extremalRadius ν q ≤ a ∧
+      ∃ (v : V3) (t : ℝ), v ⬝ᵥ v = 1 ∧ ∀ ω, ∀ s ∈ Icc 0 (S.T (n ω)),
+          let x := n ω
+          let f := Real.cosh t + Real.sinh t * (v ⬝ᵥ x)
+          let u := a / f
+          let r := s + u
+          let b := (Real.sinh t / f) • proj x v
+          let o := S.optics W ω s
+          g S.q ω s = r^2 • (1 : M2) ∧ o.1 = (1/r) • (1 : M2) ∧ proj x (W (s,x)) = (u/r) • b ∧
+            p (s,x) = (-s + (u*s/r) * (b ⬝ᵥ b) - ν*(r^3-u^3) + (q/f^2)^2 * (1/u - 1/r))/r^2 ∧ o.2.1 = 0 ∧
+            o.2.2 = 0 ∧ e (s,x) = (q/(f*r)^2)^2 ∧ V (s,x) = 0 ∧
+            X (s,x) = Q X / (f*r)^2 ∧ Y (s,x) = Q Y / (f*r)^2)
+
+theorem charged : Charged := by
+  intro S W e p ν X Y V hW he hp hp₀ hc hν hX hY hV ht A U H hf hm
+  let D : ShearedFit.RN.Maxwell.Field := ⟨X,Y,V,hX,hY,hV,ht⟩
+  have hC := S.cross W e p ν hc
+  obtain ⟨hF,hZ,hE,hL⟩ := S.metric.charged_sheet W e p hW he hp hp₀ D hC hν hf hm
+  refine ⟨S.metric.area_integrable,S.metric.aC_pos,?_,hF,hZ,hE,hL,
+    S.metric.charged_sheet_iff W e p hW he hp hp₀ hC D hν hf hm⟩
+  intro f h
+  have h₀ := continuous_const.prodMk (f := fun _ : ℝ × ℝ => (0:ℝ)) SphereCalculus.continuous_nVec
+  exact SphereCalculus.integrable_skyProb
+    (((S.metric.rawDet_C4.continuous.sqrt.comp h₀).mul (h.comp h₀)).continuousOn)
+
+/-- Sharp charged examples on sheets of prescribed affine duration. -/
+def ChargedSharpness : Prop := ∀ a Q ν T ε : ℝ, 0 < a → 0 ≤ Q → 0 ≤ ν → 0 < T → 0 < ε →
+    ∃ (S : Sheet) (p X : B → ℝ) (m : ℝ), S.T = (fun _ => T) ∧
+      ContDiff ℝ (⊤ : ℕ∞) S.q ∧ ContDiff ℝ (⊤ : ℕ∞) p ∧ ContDiff ℝ (⊤ : ℕ∞) X ∧
+      (∀ x, p (0,x) = 0) ∧ S.Cross 0 (fun z => X z ^ 2) p ν ∧
+      (∀ w, g S.q w 0 = a^2 • (1:M2) ∧ S.observed 0 p ν w + Q^2 / S.R (n w) = 2*m ∧
+        ∀ s ∈ Icc 0 T, area S.q (s,n w) * X (s,n w) = Q ∧
+          0 ≤ (S.optics 0 w s).2.1 ∧ (S.optics 0 w s).2.2 = 0) ∧
+      chargedMass ν Q a ≤ m ∧ m < chargedMass ν Q a + ε ∧ (m = chargedMass ν Q a ↔ extremalRadius ν Q ≤ a)
+
+theorem charged_sharpness : ChargedSharpness := by
+  intro a Q ν T ε ha hQ hν hT hε
+  obtain ⟨A,p,X,m,hT',hq,hp,hX,h₀,hc,hg,hm⟩ :=
+    ShearedFit.RN.Layer.exists_sheet ha hQ hν hT hε
+  let S : Sheet := ⟨A.T,A.R,A.q,A.time,A.size,A.smooth,A.hT,A.hR,A.symmetric,A.det_pos,A.tr_pos,
+    A.graph,A.normalized⟩
+  refine ⟨S,p,X,m,hT',hq,hp,hX,h₀,?_,hg,hm⟩
+  intro s θ φ hs
+  dsimp only
+  rw [S.area_eq,S.J_eq,S.K_eq]
+  exact hc s θ φ hs
+
+
+/-- Transverse expansion on the terminal graph. -/
+def Sheet.pg (S : Sheet) (W : B → V3) (p : B → ℝ) (w : Sky) :=
+  let x := n w
+  let z := (S.T x,x)
+  let k := tgradA S.T x
+  p z + (lapS S.T w.1 w.2 + 2*(k ⬝ᵥ W z) - k ⬝ᵥ k / S.R x)/S.R x^2
+open scoped ContDiff in
+/-- Both classes fix a round terminal cut of radius R with metric derivative 2R times
+the round unit metric, zero normal connection and divergence. The larger allows interior
+shear and flux. The smaller imposes smooth pure electric data and zero initial pressure. -/
+def attainable (ν Q E R : ℝ) (N : ℕ) (pure : Bool) : Set ℝ :=
+  {a | ∃ (S : Sheet) (W : B → V3) (e p X : B → ℝ),
+    a = √(∫ w, √(g S.q w 0).det ∂skyProb) ∧ ContDiff ℝ 1 W ∧ Continuous e ∧ Continuous p ∧ Continuous X ∧
+    S.Dominant W e ∧ (∀ x, x ⬝ᵥ x = 1 → 0 ≤ p (0,x)) ∧ S.Cross W e p ν ∧
+    (∀ x, x ⬝ᵥ x = 1 → X (S.T x,x)^2 ≤ e (S.T x,x)) ∧
+    (∀ w, let x := n w
+      S.R x = R ∧ (1 - lapS (Real.log ∘ S.R) w.1 w.2)/S.R x^2 = 1/R^2 ∧ S.Z W x = 0 ∧
+      divS (S.Z W) w.1 w.2 = 0 ∧ g (dr S.q) w (S.T x) = (2*R) • (1:M2)) ∧
+    (∀ f : MvPolynomial (Fin 3) ℝ, f.totalDegree ≤ N → let h := fun w => MvPolynomial.eval (n w) f
+      (∫ w, X (S.T (n w),n w) * h w ∂skyProb) = Q / R^2 * (∫ w, h w ∂skyProb) ∧
+      (∫ w, S.pg W p w * h w ∂skyProb) = (E-R-ν*R^3)/R^2 * (∫ w, h w ∂skyProb)) ∧
+    (pure = true → ContDiff ℝ ∞ S.T ∧ ContDiff ℝ ∞ S.q ∧ ContDiff ℝ ∞ W ∧
+      ContDiff ℝ ∞ p ∧ ContDiff ℝ ∞ X ∧ (∀ x, p (0,x) = 0) ∧
+      ∀ w, let x := n w
+        ∀ s ∈ Icc 0 (S.T x), (S.optics W w s).2.1 = 0 ∧ (S.optics W w s).2.2 = 0 ∧
+        e (s,x) = X (s,x)^2 ∧ area S.q (s,x) * X (s,x) = area S.q (0,x) * X (0,x))}
+/-- Common unattained supremum at each fixed angular resolution. -/
+def Resolution : Prop := ∀ ν Q a₀ R : ℝ, 0 ≤ ν → 0 < Q → Q < a₀ → a₀ < R → ∀ N : ℕ,
+  let E := a₀ + ν*a₀^3 + Q^2*(1/a₀-1/R)
+  ∃ a ∈ Ioo a₀ R, a + ν*a^3 = E ∧ ∀ z, IsLUB (attainable ν Q E R N z) a ∧ a ∉ attainable ν Q E R N z
+
+theorem attainable_eq (ν Q E R : ℝ) (N : ℕ) (z : Bool) :
+    attainable ν Q E R N z = ShearedFit.Resolution.attainable ν Q E R N z := by
+  ext a
+  constructor
+  · rintro ⟨S,W,e,p,X,r,hW,he,hp,hX,hd,h₀,hc,h⟩
+    exact ⟨S.metric,W,e,p,X,r,hW,he,hp,hX,hd,h₀,S.cross W e p ν hc,h⟩
+  · rintro ⟨S,W,e,p,X,r,hW,he,hp,hX,hd,h₀,hc,h⟩
+    let T : Sheet := ⟨S.T,S.R,S.q,S.time,S.size,S.smooth,S.hT,S.hR,S.symmetric,S.det_pos,S.tr_pos,
+      S.graph,S.normalized⟩
+    refine ⟨T,W,e,p,X,r,hW,he,hp,hX,hd,h₀,?_,h⟩
+    intro s θ φ hs
+    dsimp only
+    rw [T.area_eq,T.J_eq,T.K_eq]
+    exact hc s θ φ hs
+
+theorem resolution : Resolution := by
+  intro ν Q a₀ R hν hQ hQa haR N
+  simp_rw [attainable_eq]
+  exact ShearedFit.Resolution.sharp_radius hν hQ hQa haR N
+
+end FiniteCut
+
 /-- A shear-free radial Einstein–Maxwell–`Λ` null cone observed at a positive separation
 `T > 0`: focusing `r'' = -(σ² + j)r` with `σ = j = 0` (so `r'' = 0`), affine normalization
 `r' → 1`, `r(0) = a∘`, Gauss's law `(r²P)' = 0` with charge `a∘²P(0) = Q`, Maxwell energy density
@@ -1348,14 +2461,66 @@ def RadialEMCone (aC Q ν T : ℝ) (r r' p P e : ℝ → ℝ) : Prop :=
     (∀ s, 0 ≤ s → HasDerivAt (fun t => r t ^ 2 * p t) (r s ^ 2 * (-(1 / r s ^ 2) + e s - 3 * ν)) s)
     ∧ 0 ≤ p 0
 
-/-- The ambient gradient `∇f(x) = (Df(x)e_i)_i`, the spherical Laplacian
-`Δ_S f = div_S ∇f - 2∂_n f` of an ambient function at a sky point, the tangential gradient
-`∇_S f(x) = ∇f(x) - ⟨∇f(x), x⟩x`, and the doubled uncorrected energy density
-`u + νu³ - Δ_S u + |∇_S u|²/u + G²(1/u - 1/R₀)` at the last cut `r = R₀` of the cylinder of
-`prop:chresolution` with first cut `r = u` and charge density `G`. -/
-def gradA (f : V3 → ℝ) (x : V3) : V3 := fun i => fderiv ℝ f x (Pi.single i 1)
-def lapS (f : V3 → ℝ) (θ φ : ℝ) : ℝ := divS (gradA f) θ φ - 2 * (gradA f (nS θ φ) ⬝ᵥ nS θ φ)
-def tgradA (f : V3 → ℝ) (x : V3) : V3 := gradA f x - (gradA f x ⬝ᵥ x) • x
+/-- Area radius, half expansion and the solution of cross-focusing on `q = r²γ`. -/
+def cutR (L : ℝ × V3 → ℝ) (s : ℝ) (x : V3) : ℝ := Real.exp (L (s, x))
+def cutRate (L : ℝ × V3 → ℝ) (s : ℝ) (x : V3) : ℝ := fderiv ℝ L (s, x) (1, 0)
+def cutP (ν : ℝ) (L e : ℝ × V3 → ℝ) (p₀ : V3 → ℝ) (W : ℝ × V3 → V3) (s θ φ : ℝ) : ℝ :=
+  let x := nS θ φ
+  (cutR L 0 x ^ 2 * p₀ x + ∫ z in (0 : ℝ)..s, -1 + lapS (fun y => L (z, y)) θ φ +
+    divS (fun y => W (z, y)) θ φ + W (z, x) ⬝ᵥ W (z, x) + cutR L z x ^ 2 * (e (z, x) - 3 * ν)) /
+    cutR L s x ^ 2
+/-- Twice the charged mass aspect, including the graph correction on `s = T(x)`. -/
+def cutDensity (ν : ℝ) (T p₀ : V3 → ℝ) (L e P B : ℝ × V3 → ℝ) (W : ℝ × V3 → V3)
+    (θ φ : ℝ) : ℝ :=
+  let x := nS θ φ
+  let R y := cutR L (T y) y
+  let Z y := W (T y, y) + (1 / R y) • tgradA (fun z => R z - T z) y
+  let d := tgradA T x
+  let p := cutP ν L e p₀ W (T x) θ φ +
+    (lapS T θ φ + 2 * (d ⬝ᵥ W (T x, x)) - (d ⬝ᵥ d) / R x) / R x ^ 2
+  R x * (1 - lapS (fun y => L (T y, y)) θ φ) + R x ^ 2 * p + R x * divS Z θ φ +
+    R x * (Z x ⬝ᵥ Z x) / 3 + ν * R x ^ 3 + R x ^ 3 * (P (T x, x) ^ 2 + B (T x, x) ^ 2)
+
+private theorem cutP_eq (X : Characteristic.ChargedSheet) (s θ φ : ℝ) :
+    cutP X.ν X.ℓ X.e X.p0 X.W s θ φ = X.p s θ φ := by
+  have he (z : ℝ) : -1 + lapS (fun y => X.ℓ (z, y)) θ φ +
+      divS (fun y => X.W (z, y)) θ φ + X.W (z, nS θ φ) ⬝ᵥ X.W (z, nS θ φ) +
+      cutR X.ℓ z (nS θ φ) ^ 2 * (X.e (z, nS θ φ) - 3 * X.ν) = X.crossI z θ φ := by
+    change -1 + Characteristic.lapS (fun y => X.ℓ (z, y)) θ φ +
+      SphereCalculus.divS (fun y => X.W (z, y)) θ φ +
+      X.W (z, SphereCalculus.nVec θ φ) ⬝ᵥ X.W (z, SphereCalculus.nVec θ φ) +
+      X.r z θ φ ^ 2 * (X.ee z θ φ - 3 * X.ν) = _
+    rw [Characteristic.SmoothBalanceSheet.crossI, Characteristic.SmoothBalanceSheet.Kq,
+      Characteristic.SmoothBalanceSheet.divw, Characteristic.SmoothBalanceSheet.wq2,
+      X.lapL_eq, Characteristic.lapS_div (Characteristic.contDiff_slice X.hℓ z),
+      Characteristic.jdiv_slice X.hW]
+    field_simp [X.r_ne z θ φ]
+    ring
+  dsimp only [cutP]
+  simp_rw [he]
+  rfl
+
+private theorem cutDensity_eq (X : Characteristic.ChargedSheet) :
+    cutDensity X.ν X.T X.p0 X.ℓ X.e X.P X.B X.W = X.aspect := by
+  funext θ φ
+  dsimp only [cutDensity]
+  rw [cutP_eq]
+  let x := SphereCalculus.nVec θ φ
+  change X.R1a x * (1 - Characteristic.lapS X.L1 θ φ) +
+    X.R1a x ^ 2 * (X.p (X.T x) θ φ + (X.lapT θ φ +
+      2 * (Characteristic.tgrad X.T x ⬝ᵥ X.W (X.T x, x)) -
+      (Characteristic.tgrad X.T x ⬝ᵥ Characteristic.tgrad X.T x) / X.R1a x) / X.R1a x ^ 2) +
+    X.R1a x * SphereCalculus.divS X.Zamb θ φ + X.R1a x * (X.Zamb x ⬝ᵥ X.Zamb x) / 3 +
+    X.ν * X.R1a x ^ 3 + X.R1a x ^ 3 * (X.P (X.T x, x) ^ 2 + X.B (X.T x, x) ^ 2) =
+    (X.T x + X.ua x) ^ 3 * X.Kg θ φ + (X.T x + X.ua x) ^ 2 * X.pg θ φ +
+    (X.T x + X.ua x) * SphereCalculus.divS X.Zamb θ φ + (X.T x + X.ua x) * ‖X.Zf θ φ‖ ^ 2 / 3 +
+    X.ν * (X.T x + X.ua x) ^ 3 + (X.T x + X.ua x) ^ 3 * (X.P (X.T x, x) ^ 2 + X.B (X.T x, x) ^ 2)
+  dsimp only [x]
+  rw [X.T_add_ua, Characteristic.SmoothBalanceSheet.Kg, Characteristic.SmoothBalanceSheet.pg,
+    X.k2_tgrad, X.wk_tgrad, X.Zf_sq]
+  field_simp [X.R1a_ne _]
+/-- The uncorrected F = R₀ + R₀²p + νR₀³ for initial radius u, p₀ = 0 and
+terminal P = G/R₀². The Coulomb integral stops at R₀, with no terminal flux correction. -/
 def chDensity (ν R₀ : ℝ) (u G : V3 → ℝ) (θ φ : ℝ) : ℝ :=
   u (nS θ φ) + ν * u (nS θ φ) ^ 3 - lapS u θ φ +
     tgradA u (nS θ φ) ⬝ᵥ tgradA u (nS θ φ) / u (nS θ φ) +
@@ -1382,27 +2547,10 @@ private theorem continuous_chDensity {ν R₀ : ℝ} {u G : V3 → ℝ} (hu : Co
     ((ht.dotProduct ht).div hun hne)).add
     ((hGn.pow 2).mul ((continuous_const.div hun hne).sub continuous_const))
 
-/-- **Section 9: the charged threshold and its finite-harmonic resolution.** (i) For
-`0 ≤ q ≤ a`, the Reissner–Nordström lapse `f = 1 - a_Q/R + q²/R²` (`a_Q = a + q²/a`) vanishes at
-`R = a` and its photon sphere `R_ph ∈ [3a/2, 2a]` maximizes `f/R²` on `R ≥ a`. (ii) `a_e` is the
-unique `x ≥ 0` with `x² + 3νx⁴ = Q²`; `φ` attains its minimum on `[a∘, ∞)` only at
-`b_* = max(a∘, a_e)`; every restart `U₂ ≥ a∘` with `a∘ ≤ Q` has
-`2Q + max(0, Q - U₂)²/U₂ + νU₂³ ≥ φ(b_*)`. (iii) Theorem 17 for radial cones: every shear-free
-radial Einstein–Maxwell–`Λ` cone has `𝓔_ch = (r + r²p + νr³ + r³P²)/2 ≥ m_{ν,Q}(a∘)` at every
-level `T > 0`, with equality for an exact Reissner–Nordström–AdS cone (`a∘ = ν = 1`, `Q = 1/2`,
-`T = 1`). (iv) Proposition 18 (`prop:chresolution`) for every `N`, by a smooth construction (its
-upper bound, which uses Theorem 1, and the electrovacuum realization of Appendix A are not
-stated): for `0 < Q < a₀ < R₀` and `ν ≥ 0`, a unique `a₊ ∈ (a₀, R₀)` solves
-`a₊ + νa₊³ = a₀ + νa₀³ + Q²(1/a₀ - 1/R₀)`; for every `N` there are first cuts `u_δ` and charges
-`G_δ`, both `C^∞` on `ℝ³`, with `0 < u_δ < R₀` and `G_δ ≥ 0` on `𝕊²`, `G_δ` supported where
-`u_δ = R₀(1 - δ⁸)`, a continuous energy density, exact mean charge `⟨G_δ⟩ = Q` and exact mean
-doubled energy `⟨chDensity⟩ = a₊ + νa₊³` (the radial reading) for all small `δ > 0`; their moments
-against every polynomial `p` of degree `≤ N` (all spherical harmonics through degree `N`) converge
-to the radial values, `⟨G_δ p⟩ → Q⟨p⟩` and `⟨chDensity p⟩ → (a₊ + νa₊³)⟨p⟩` as `δ ↓ 0` (an
-asymptotic matching: the manuscript's exact matching through degree `N` is not claimed); and
-`a∘(δ) = ⟨u_δ²⟩^{1/2} → a₊`. Every sky integrand here is continuous in `(θ, φ)`, hence integrable
-against the compactly supported probability measure `skyProb`. -/
+/-- The charged bound, sharpness, resolution and both asymptotic estimates. The remaining clauses give the photon
+sphere bound, radial minimum and witness, and the unrestricted mass bound for shear-free graphs. -/
 theorem charged_threshold_and_resolution :
+    FiniteCut.Charged ∧ FiniteCut.ChargedSharpness ∧ FiniteCut.Resolution ∧ FiniteCut.IntegralBondi ∧
     (∀ a q : ℝ, 0 < a → 0 ≤ q → q ≤ a →
       let f : ℝ → ℝ := fun R => 1 - (a + q ^ 2 / a) / R + q ^ 2 / R ^ 2
       let Rph : ℝ := (3 * (a + q ^ 2 / a) + Real.sqrt (9 * (a + q ^ 2 / a) ^ 2 - 32 * q ^ 2)) / 4
@@ -1418,6 +2566,41 @@ theorem charged_threshold_and_resolution :
       chargedMass ν Q aC ≤ (r T + r T ^ 2 * p T + ν * r T ^ 3 + r T ^ 3 * P T ^ 2) / 2) ∧
     (∃ (T : ℝ) (r r' p P e : ℝ → ℝ), RadialEMCone 1 (1 / 2) 1 T r r' p P e ∧
       (r T + r T ^ 2 * p T + 1 * r T ^ 3 + r T ^ 3 * P T ^ 2) / 2 = chargedMass 1 (1 / 2) 1) ∧
+    (∀ (ν : ℝ) (T p₀ : V3 → ℝ) (L e P B : ℝ × V3 → ℝ) (W : ℝ × V3 → V3),
+      0 ≤ ν → ContDiff ℝ 2 T → ContDiff ℝ 2 L → ContDiff ℝ 1 W →
+      Continuous p₀ → Continuous e → Continuous P → Continuous B →
+      (∀ θ φ, let x := nS θ φ
+        0 < T x ∧ 0 ≤ p₀ x ∧ cutR L (T x) x * cutRate L (T x) x = 1 ∧
+        (∀ s, W (s, x) ⬝ᵥ x = 0) ∧
+        (∀ s ∈ Icc 0 (T x), P (s, x) ^ 2 + B (s, x) ^ 2 ≤ e (s, x)) ∧
+        ∀ s ∈ Ioo 0 (T x),
+          HasDerivAt (fun z => cutR L z x * cutRate L z x) 0 s ∧
+          HasDerivAt (fun z => cutR L z x ^ 2 • W (z, x))
+            (cutR L s x ^ 2 • tgradA (cutRate L s) x) s ∧
+          HasDerivAt (fun z => cutR L z x ^ 2 * P (z, x)) 0 s ∧
+          HasDerivAt (fun z => cutR L z x ^ 2 * B (z, x)) 0 s) →
+      let H := cutDensity ν T p₀ L e P B W
+      let a := Real.sqrt (∫ ω, cutR L 0 (nS ω.1 ω.2) ^ 2 ∂skyProb)
+      let q (F : ℝ × V3 → ℝ) := ∫ ω, cutR L 0 (nS ω.1 ω.2) ^ 2 * F (0, nS ω.1 ω.2) ∂skyProb
+      let Q := Real.sqrt (q P ^ 2 + q B ^ 2)
+      let E := (∫ ω, H ω.1 ω.2 ∂skyProb) / 2
+      let D := (1 / 2 : ℝ) • ∫ ω, H ω.1 ω.2 • (WithLp.toLp 2 (nS ω.1 ω.2) : E3) ∂skyProb
+      Continuous (fun ω : ℝ × ℝ => H ω.1 ω.2) ∧
+      Real.sqrt (‖D‖ ^ 2 + (rnPhi ν Q a / 2) ^ 2) ≤ E ∧
+      Real.sqrt (‖D‖ ^ 2 + chargedMass ν Q a ^ 2) ≤ E ∧
+      (E = Real.sqrt (‖D‖ ^ 2 + chargedMass ν Q a ^ 2) ↔ extremalRadius ν Q ≤ a ∧
+        ∃ (v : V3) (t : ℝ), v ⬝ᵥ v = 1 ∧ ∀ θ φ, let x := nS θ φ
+          let f := Real.cosh t + Real.sinh t * (v ⬝ᵥ x)
+          let V := (Real.sinh t / f) • (v - (v ⬝ᵥ x) • x)
+          p₀ x = 0 ∧ ∀ s ∈ Icc 0 (T x),
+            let r := cutR L s x
+            let R := f * r
+            let k := (-s) • V
+            let pg := cutP ν L e p₀ W s θ φ + (s * (V ⬝ᵥ V - (1 / f ^ 2 - 1)) +
+              2 * (W (s, x) ⬝ᵥ k) - (k ⬝ᵥ k) / r) / r ^ 2
+            R = f * s + a ∧ W (s, x) - (1 / r) • k - V = 0 ∧
+            R ^ 2 * P (s, x) = q P ∧ R ^ 2 * B (s, x) = q B ∧ R ^ 4 * e (s, x) = Q ^ 2 ∧
+            f * pg = -(1 - rnPhi ν Q a / R + ν * R ^ 2 + Q ^ 2 / R ^ 2) / R)) ∧
     ∀ (ν Q a₀ R₀ : ℝ) (N : ℕ), 0 ≤ ν → 0 < Q → Q < a₀ → a₀ < R₀ →
       ∃ ap ∈ Ioo a₀ R₀, ap + ν * ap ^ 3 = a₀ + ν * a₀ ^ 3 + Q ^ 2 * (1 / a₀ - 1 / R₀) ∧
         (∀ x ∈ Ioo a₀ R₀, x + ν * x ^ 3 = a₀ + ν * a₀ ^ 3 + Q ^ 2 * (1 / a₀ - 1 / R₀) →
@@ -1428,16 +2611,15 @@ theorem charged_threshold_and_resolution :
             (∀ x : V3, x ⬝ᵥ x = 1 → 0 < u δ x ∧ u δ x < R₀ ∧ 0 ≤ G δ x ∧
               (G δ x ≠ 0 → u δ x = R₀ * (1 - δ ^ 8))) ∧
             ∫ ω, G δ (nS ω.1 ω.2) ∂skyProb = Q ∧
-            ∫ ω, chDensity ν R₀ (u δ) (G δ) ω.1 ω.2 ∂skyProb = ap + ν * ap ^ 3) ∧
-          (∀ p : MvPolynomial (Fin 3) ℝ, p.totalDegree ≤ N →
-            Tendsto (fun δ => ∫ ω, G δ (nS ω.1 ω.2) * MvPolynomial.eval (nS ω.1 ω.2) p ∂skyProb)
-              (𝓝[>] 0) (𝓝 (Q * ∫ ω, MvPolynomial.eval (nS ω.1 ω.2) p ∂skyProb)) ∧
-            Tendsto (fun δ => ∫ ω, chDensity ν R₀ (u δ) (G δ) ω.1 ω.2 *
-                MvPolynomial.eval (nS ω.1 ω.2) p ∂skyProb) (𝓝[>] 0)
-              (𝓝 ((ap + ν * ap ^ 3) * ∫ ω, MvPolynomial.eval (nS ω.1 ω.2) p ∂skyProb))) ∧
+            (∫ ω, chDensity ν R₀ (u δ) (G δ) ω.1 ω.2 ∂skyProb) = ap + ν * ap ^ 3 ∧
+            ∀ p : MvPolynomial (Fin 3) ℝ, p.totalDegree ≤ N →
+              (∫ ω, G δ (nS ω.1 ω.2) * MvPolynomial.eval (nS ω.1 ω.2) p ∂skyProb) =
+                Q * (∫ ω, MvPolynomial.eval (nS ω.1 ω.2) p ∂skyProb) ∧
+              (∫ ω, chDensity ν R₀ (u δ) (G δ) ω.1 ω.2 * MvPolynomial.eval (nS ω.1 ω.2) p ∂skyProb) =
+                (ap + ν * ap ^ 3) * ∫ ω, MvPolynomial.eval (nS ω.1 ω.2) p ∂skyProb) ∧
           Tendsto (fun δ => Real.sqrt (∫ ω, u δ (nS ω.1 ω.2) ^ 2 ∂skyProb)) (𝓝[>] 0) (𝓝 ap) := by
-  refine ⟨fun a q ha hq0 hqa => ?_, fun ν Q aC haC hν => ?_, fun aC Q ν T r r' p P e hC => ?_,
-    ?_, fun ν Q a₀ R₀ N hν hQ hQa haR => ?_⟩
+  refine ⟨FiniteCut.charged, FiniteCut.charged_sharpness, FiniteCut.resolution, FiniteCut.integralBondi, fun a q ha hq0 hqa => ?_, fun ν Q aC haC hν => ?_, fun aC Q ν T r r' p P e hC => ?_,
+    ?_, ?_, fun ν Q a₀ R₀ N hν hQ hQa haR => ?_⟩
   · intro f Rph
     exact ⟨NullPenrose.ChargedPenrose.fQ_horizon ha.ne', NullPenrose.ChargedPenrose.Rph_ge ha hq0 hqa,
       NullPenrose.ChargedPenrose.Rph_le ha hq0 hqa,
@@ -1463,16 +2645,275 @@ theorem charged_threshold_and_resolution :
     have h := rnCone.focus s
     rw [rnCone.shear_free s, rnCone.no_flux s] at h
     exact h.congr_deriv (by ring)
-  · obtain ⟨ap, hap, hapeq, u, G, hev, hmom, haC⟩ :=
-      NullPenrose.Characteristic.ChargedResolution.prop_chresolution_smooth_general_N hν hQ hQa
+  · intro ν T p₀ L e P B W hν hT hL hW hp₀ he hP hB hc
+    let X : Characteristic.ChargedSheet := {
+      ν := ν, T := T, p0 := p₀, ℓ := L, W := W, e := e, P := P, B := B
+      hT := hT, hp0 := hp₀, hℓ := hL, hW := hW, he := he, hP := hP, hB := hB
+      j := fun _ => 0, hj := fun _ _ _ => le_rfl
+      hTpos := fun θ φ => (hc θ φ).1
+      hp0nn := fun θ φ => (hc θ φ).2.1
+      slope := fun θ φ => (hc θ φ).2.2.1
+      hWtan := fun s θ φ => (hc θ φ).2.2.2.1 s
+      energy := fun θ φ => (hc θ φ).2.2.2.2.1
+      focus := fun θ φ s hs => by
+        rw [neg_zero, zero_mul]
+        exact ((hc θ φ).2.2.2.2.2 s hs).1
+      gaussE := fun θ φ s hs => ((hc θ φ).2.2.2.2.2 s hs).2.2.1
+      gaussB := fun θ φ s hs => ((hc θ φ).2.2.2.2.2 s hs).2.2.2 }
+    have hj : X.NoNullFlux := fun _ _ _ _ => rfl
+    have hm : X.Momentum := by
+      intro θ φ s hs
+      refine ⟨0, zero_dotProduct _, ?_, ?_⟩
+      · change (0 : V3) ⬝ᵥ 0 ≤ 4 * 0 * e (s, nS θ φ) * cutR L s (nS θ φ) ^ 2
+        simp
+      · rw [add_zero]
+        exact ((hc θ φ).2.2.2.2.2 s hs).2.1
+    have hd : cutDensity ν T p₀ L e P B W = X.aspect := cutDensity_eq X
+    dsimp only
+    rw [hd]
+    have hp := X.invariant_phi hj hm hν
+    have hl := X.thm_charged hj hm hν
+    have hr := X.thm_charged_rn hj hm hν
+    rw [X.Ech_eq] at hp hl hr
+    refine ⟨X.aspect_cont, hp, hl, hr.trans ?_⟩
+    refine and_congr_right fun _ => exists_congr fun v => exists_congr fun t =>
+      and_congr_right fun hv => forall_congr' fun θ => forall_congr' fun φ =>
+        and_congr_right fun _ => forall_congr' fun s => forall_congr' fun _ => ?_
+    have hx := SphereCalculus.nVec_dot_self θ φ
+    dsimp only [Characteristic.SmoothBalanceSheet.restR, Characteristic.SmoothBalanceSheet.restW,
+      Characteristic.SmoothBalanceSheet.restP]
+    rw [Characteristic.Boost.grad_cut hv t _ hx, Characteristic.Boost.lap_cut hv t,
+      Characteristic.Boost.cut_recover, ← cutP_eq]
+    unfold Characteristic.Boost.drift
+    rw [Characteristic.Boost.fac_eq hv t hx]
+    rfl
+  · obtain ⟨ap, hap, hapeq, u, G, hev, haC⟩ :=
+      NullPenrose.Characteristic.ChargedResolution.prop_chresolution_exact hν hQ hQa
         haR N
     obtain ⟨x, -, huniq⟩ := NullPenrose.ChargedPenrose.exists_unique_aplus hν hQ hQa haR
     have hxap : ap = x := huniq ap ⟨hap, hapeq⟩
-    refine ⟨ap, hap, hapeq, fun y hy hyeq => (huniq y ⟨hy, hyeq⟩).trans hxap.symm, u, G, ?_,
-      hmom, haC⟩
-    filter_upwards [hev] with δ h
-    obtain ⟨hu, hG, hpt, hQm, hE⟩ := h
-    exact ⟨hu, hG, continuous_chDensity (contDiff_infty.1 hu 2) hG.continuous
-      (fun x hx => (hpt x hx).1), hpt, hQm, hE⟩
+    refine ⟨ap, hap, hapeq, fun y hy hyeq => (huniq y ⟨hy, hyeq⟩).trans hxap.symm, u, G, hev, haC⟩
 
 end NullPenrose.Challenge
+
+/-! ## Axiom audit for the public proofs and bridges -/
+
+/--
+info: 'NullPenrose.Challenge.charged_threshold_and_resolution' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms _root_.NullPenrose.Challenge.charged_threshold_and_resolution
+/--
+info: 'NullPenrose.Challenge.comparison_identity_at_nonzero_impact' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms _root_.NullPenrose.Challenge.comparison_identity_at_nonzero_impact
+/--
+info: 'NullPenrose.Challenge.comparison_rays_and_photon_sphere_delay' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms _root_.NullPenrose.Challenge.comparison_rays_and_photon_sphere_delay
+/--
+info: 'NullPenrose.Challenge.instIsProbabilityMeasureProdRealSkyProb' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms _root_.NullPenrose.Challenge.instIsProbabilityMeasureProdRealSkyProb
+/--
+info: 'NullPenrose.Challenge.leraySchauder_continuation' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms _root_.NullPenrose.Challenge.leraySchauder_continuation
+/--
+info: 'NullPenrose.Challenge.round_generator_penrose' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms _root_.NullPenrose.Challenge.round_generator_penrose
+/--
+info: 'NullPenrose.Challenge.sheared_cone_penrose' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms _root_.NullPenrose.Challenge.sheared_cone_penrose
+/--
+info: 'NullPenrose.Challenge.sky_fit_apriori_and_degree_one' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms _root_.NullPenrose.Challenge.sky_fit_apriori_and_degree_one
+/--
+info: 'NullPenrose.Challenge.tau_one_third_sharpness' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms _root_.NullPenrose.Challenge.tau_one_third_sharpness
+/--
+info: 'NullPenrose.Challenge.nS.eq_1' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms _root_.NullPenrose.Challenge.nS.eq_1
+/--
+info: 'NullPenrose.Challenge.shearAC.eq_1' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms _root_.NullPenrose.Challenge.shearAC.eq_1
+/--
+info: 'NullPenrose.Challenge.shearEnergy.eq_1' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms _root_.NullPenrose.Challenge.shearEnergy.eq_1
+/--
+info: 'NullPenrose.Challenge.sixP.eq_1' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms _root_.NullPenrose.Challenge.sixP.eq_1
+/--
+info: 'NullPenrose.SharpnessAndBochner.P6.eq_1' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms _root_.NullPenrose.SharpnessAndBochner.P6.eq_1
+/--
+info: 'NullPenrose.Challenge.FiniteCut.K.eq_1' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms _root_.NullPenrose.Challenge.FiniteCut.K.eq_1
+/--
+info: 'NullPenrose.Challenge.FiniteCut.Sheet.C_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms _root_.NullPenrose.Challenge.FiniteCut.Sheet.C_eq
+/--
+info: 'NullPenrose.Challenge.FiniteCut.Sheet.H_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms _root_.NullPenrose.Challenge.FiniteCut.Sheet.H_eq
+/--
+info: 'NullPenrose.Challenge.FiniteCut.Sheet.J_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms _root_.NullPenrose.Challenge.FiniteCut.Sheet.J_eq
+/--
+info: 'NullPenrose.Challenge.FiniteCut.Sheet.K_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms _root_.NullPenrose.Challenge.FiniteCut.Sheet.K_eq
+/--
+info: 'NullPenrose.Challenge.FiniteCut.Sheet.area_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms _root_.NullPenrose.Challenge.FiniteCut.Sheet.area_eq
+/--
+info: 'NullPenrose.Challenge.FiniteCut.Sheet.cross' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms _root_.NullPenrose.Challenge.FiniteCut.Sheet.cross
+/--
+info: 'NullPenrose.Challenge.FiniteCut.Sheet.det_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms _root_.NullPenrose.Challenge.FiniteCut.Sheet.det_pos
+/--
+info: 'NullPenrose.Challenge.FiniteCut.Sheet.graph' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms _root_.NullPenrose.Challenge.FiniteCut.Sheet.graph
+/--
+info: 'NullPenrose.Challenge.FiniteCut.Sheet.hR' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms _root_.NullPenrose.Challenge.FiniteCut.Sheet.hR
+/--
+info: 'NullPenrose.Challenge.FiniteCut.Sheet.hT' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms _root_.NullPenrose.Challenge.FiniteCut.Sheet.hT
+/--
+info: 'NullPenrose.Challenge.FiniteCut.Sheet.mk.inj' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms _root_.NullPenrose.Challenge.FiniteCut.Sheet.mk.inj
+/--
+info: 'NullPenrose.Challenge.FiniteCut.Sheet.mk.injEq' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms _root_.NullPenrose.Challenge.FiniteCut.Sheet.mk.injEq
+/--
+info: 'NullPenrose.Challenge.FiniteCut.Sheet.mk.sizeOf_spec' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms _root_.NullPenrose.Challenge.FiniteCut.Sheet.mk.sizeOf_spec
+/--
+info: 'NullPenrose.Challenge.FiniteCut.Sheet.normalized' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms _root_.NullPenrose.Challenge.FiniteCut.Sheet.normalized
+/--
+info: 'NullPenrose.Challenge.FiniteCut.Sheet.size' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms _root_.NullPenrose.Challenge.FiniteCut.Sheet.size
+/--
+info: 'NullPenrose.Challenge.FiniteCut.Sheet.smooth' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms _root_.NullPenrose.Challenge.FiniteCut.Sheet.smooth
+/--
+info: 'NullPenrose.Challenge.FiniteCut.Sheet.symmetric' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms _root_.NullPenrose.Challenge.FiniteCut.Sheet.symmetric
+/--
+info: 'NullPenrose.Challenge.FiniteCut.Sheet.time' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms _root_.NullPenrose.Challenge.FiniteCut.Sheet.time
+/--
+info: 'NullPenrose.Challenge.FiniteCut.Sheet.tr_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms _root_.NullPenrose.Challenge.FiniteCut.Sheet.tr_pos
+/--
+info: 'NullPenrose.Challenge.FiniteCut.penrose' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms _root_.NullPenrose.Challenge.FiniteCut.penrose
+/--
+info: 'NullPenrose.Challenge.FiniteCut.ads' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms _root_.NullPenrose.Challenge.FiniteCut.ads
+/--
+info: 'NullPenrose.Challenge.FiniteCut.bondi' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms _root_.NullPenrose.Challenge.FiniteCut.bondi
+/--
+info: 'NullPenrose.Challenge.FiniteCut.charged' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms _root_.NullPenrose.Challenge.FiniteCut.charged
+/--
+info: 'NullPenrose.Challenge.FiniteCut.charged_sharpness' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms _root_.NullPenrose.Challenge.FiniteCut.charged_sharpness
+/--
+info: 'NullPenrose.Challenge.FiniteCut.sharp' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms _root_.NullPenrose.Challenge.FiniteCut.sharp
+/--
+info: 'NullPenrose.Challenge.FiniteCut.attainable_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms _root_.NullPenrose.Challenge.FiniteCut.attainable_eq
+/--
+info: 'NullPenrose.Challenge.FiniteCut.resolution' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms _root_.NullPenrose.Challenge.FiniteCut.resolution
+/--
+info: 'NullPenrose.Challenge.FiniteCut.integralBondi' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms _root_.NullPenrose.Challenge.FiniteCut.integralBondi

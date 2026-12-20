@@ -12,7 +12,7 @@ computed from the coframe and every identity is derived.
 
 An **`ExplicitShearedSkyCone`** has an impact field `b`, terminal radii `u` and, at each sky point,
 the sheared generator `E = diag(φ, s + u)` (`Diag.sRay`) in the adapted frame of `b`, with shear
-tensor `-m² κ b⊗b` of amplitude `μ = κ|b|²` (a smooth tensor field, vanishing with `b`). Then:
+tensor `-m² κ b⊗b` of amplitude `μ = κ|b|²` (a tensor field vanishing with `b`). Then:
 
 * `Z_s = cof(E)ᵀX = (s + u) k_a b` (`SkyTransport.Zs`), the field of the angular integration by
   parts, does not see the shear;
@@ -21,8 +21,10 @@ tensor `-m² κ b⊗b` of amplitude `μ = κ|b|²` (a smooth tensor field, vanis
 * `lin_eq` is `lin = H₁₁ ∫ K σ + H₂₂ ∫ k φ` (`Diag.IsDiag.lin_eq_moments`);
 * `𝔴_* = m_* b`, `j r²|V|²` and `rho` are `Diag.IsDiag.Xi_eq` (two-piece primitive across the
   break);
-* the current `𝔴 = (rφ)⁻¹(C + (2φ(0) - φ)∇u + (φm² - 2P)Λ)` solves `eq:transport` and `exchange`
-  is `Diag.IsDiag.exchange`.
+* the current `𝔴 = (rφ)⁻¹(C + (2φ(0) - φ)∇u + (φm² - 2P)Λ)` obeys the scalar
+  exchange identity (`Diag.IsDiag.exchange`). The hypothesis on the current alone does
+  not enforce the transverse component of momentum. Both components are checked for the
+  zonal witness in `ShearedMomentum`.
 
 Hence `ExplicitShearedSkyCone.toSheared` and `toSolved`: `2𝓔_* ≥ a∘`, strictly when `ζ ≠ 0`
 (`aC_lt_Estar2`).
@@ -52,7 +54,7 @@ def skyShearRay (a : ℝ) (ha : 0 < a) (b : V3 → V3) (hsub : ∀ θ φ, sqS b 
 
 /-- **An explicit sheared cone at nonzero impact.** A smooth tangent impact field `b`, terminal
 radii given by a `C¹` ambient function `u > 0`, a continuous shear coefficient `κ ≥ 0` (shear
-tensor `-m² κ b⊗b`, amplitude `μ = κ|b|² ≤ u/2`) whose angular derivative `Λ = κ H₂₂ b` is
+tensor `-m² κ b⊗b`, amplitude `μ = κ|b|² ≤ u/2`) whose coefficient `κ H₂₂` is
 continuous, continuous currents `C`, transverse expansions `p₀ ≥ 0`, and the two fitting
 equations `eq:fit` for the sheared rays. -/
 structure ExplicitShearedSkyCone where
@@ -90,11 +92,11 @@ variable (C : ExplicitShearedSkyCone)
 def ray (ω : ℝ × ℝ) : NonzeroImpactRay :=
   skyShearRay C.a C.ha C.b C.hsub C.u C.hupos C.κ C.hκ0 C.hκu ω
 
-/-- The angular derivative of the shear along `b`, `Λ = κ H₂₂ b`. -/
+/-- The longitudinal source `Λ = κ H₂₂ b`. -/
 def Λ (ω : ℝ × ℝ) : V3 :=
   (C.κ ω * AdaptedFrame.Hadapt C.b ω.1 ω.2 1 1) • C.b (nVec ω.1 ω.2)
 
-/-- **The current** `𝔴` (`Diag.wv`) with `ℒE = ∇u + m² Λ`. -/
+/-- **The current** `𝔴` (`Diag.wv`) for the longitudinal source. -/
 def w (s : ℝ) (ω : ℝ × ℝ) : V3 :=
   wv (C.ray ω) (C.κ ω * sqS C.b ω.1 ω.2) (C.Cv ω) (gradS C.u ω.1 ω.2) (C.Λ ω) s
 

@@ -355,6 +355,11 @@ def zCone : ShearCone where
   int_ri := integrable_skyProb (by
     simp only [zRay_ρ, zρ_zero]; fun_prop)
   int_p0 := by simp only [mul_zero]; exact integrable_zero _ _ _
+  int_radial := fun ω => by
+    have h := ((integral_Ioi_shift_inv_pow 2 (T := 0) (u := 1)
+      (by norm_num)).1).const_mul (sin ω.1 ^ 2 / 64)
+    refine IntegrableOn.congr_fun h (fun s _ => ?_) measurableSet_Ioi
+    rw [zw_norm_sq, mul_zero, add_zero]
   int_Cm := integrable_skyProb (by simp only [integral_zw]; fun_prop)
 
 lemma zCone_ri_sq_le (ω : Sky) : zCone.ri ω ^ 2 ≤ 45 / 64 := by

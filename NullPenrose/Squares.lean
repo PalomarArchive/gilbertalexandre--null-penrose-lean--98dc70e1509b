@@ -162,6 +162,8 @@ fitting equations `eq:fit`, and the sphere integration by parts (Stokes) inputs.
 structure SquaresHyp {Ω : Type*} [MeasurableSpace Ω] (P : Measure Ω) (X : RayData Ω)
     (a aC : ℝ) (ζ : ℂ) (Estar2 : ℝ) : Prop where
   ha : 0 < a
+  /-- The capacity denominator is positive on every ray. -/
+  hL : ∀ ω, 0 < X.L ω
   /-- `eq:first` (Proposition `prop:first`), with `⟨r_i²⟩ = a∘²`. -/
   first : Estar2 - (a ^ 2 + aC ^ 2) / (2 * a) =
     ∫ ω, (X.ri ω ^ 2 * X.p0 ω + X.Cm ω + X.Pp ω + X.frj ω) ∂P

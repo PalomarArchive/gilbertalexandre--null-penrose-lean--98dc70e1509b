@@ -509,6 +509,7 @@ and the `capacity`, `expand` and `matter` identities are proved; the remaining f
 `SquaresHyp` are fields of `FittedCone`. -/
 theorem squaresHyp : SquaresHyp skyProb C.toRayData C.a C.aC C.ζ C.Estar2 where
   ha := C.ha
+  hL := fun ω => (C.ray ω).hLpos
   first := C.first
   green := C.green
   divergence := sky_divergence_zero C.ha C.hb C.hsub C.htan

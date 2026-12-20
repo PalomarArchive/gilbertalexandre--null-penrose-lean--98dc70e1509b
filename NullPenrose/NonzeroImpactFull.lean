@@ -119,6 +119,7 @@ theorem int_c : Integrable K.X.c skyProb :=
 /-- **The `SquaresHyp` of a cone at nonzero impact.** -/
 theorem squaresHyp : SquaresHyp skyProb K.X K.a K.aC K.ζ K.Estar2 where
   ha := K.ha
+  hL := K.hL
   first := K.first
   green := K.green
   divergence := K.divergence

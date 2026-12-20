@@ -196,19 +196,19 @@ lemma abs_add7 (a b c d e f g : ℝ) :
   linarith
 
 /-- The constant of `F_expansion`. -/
-def fConst (C M : ℝ) : ℝ := 3 * C + C ^ 2 / 2 + (1 + 3 * M + 9 / 4 * M ^ 2) / 4 + (3 + 3 / 2 * M) * C / 2
+def fConst (C M τ : ℝ) : ℝ := (2 + |τ|) * C + C ^ 2 / 2 + (1 + 3 * M + 9 / 4 * M ^ 2) / 4 + (3 + 3 / 2 * M) * C / 2
 
 /-- **The charge density to order `z³` (proof of `thm:ads`).** With
 `L H_N = 2 + z² - (3/2)z³h + e_N`, `L H_U = e_U`, `L²K_q = z² + e_K`, `L² dv_q Z = e_D`,
 `L²|Z|² = e_Z` (errors `O(z⁴)`, resp. `O(z³)` for `e_U`) and `θp/2 = (H_U² - H_N²)/4`,
 `L²(F_τ + 1/L²) = L²K_q + ((L H_U)² - (L H_N)²)/4 + L² dv_q Z + τ L²|Z|² + 1` equals
-`(3/2)z³h + O(z⁴)`, for `0 ≤ z ≤ 1`, `|h| ≤ M`, `|τ| ≤ 1`. -/
+`(3/2)z³h + O(z⁴)`, for `0 ≤ z ≤ 1`, `|h| ≤ M` and any fixed `τ`. -/
 theorem F_expansion {z h M C τ eN eU eK eD eZ : ℝ} (hz : 0 ≤ z) (hz1 : z ≤ 1) (hC : 0 ≤ C)
-    (hM : |h| ≤ M) (hτ : |τ| ≤ 1)
+    (hM : |h| ≤ M)
     (hN : |eN| ≤ C * z ^ 4) (hU : |eU| ≤ C * z ^ 3) (hK : |eK| ≤ C * z ^ 4)
     (hD : |eD| ≤ C * z ^ 4) (hZ : |eZ| ≤ C * z ^ 4) :
     |(z ^ 2 + eK) + (eU ^ 2 - (2 + z ^ 2 - 3 / 2 * z ^ 3 * h + eN) ^ 2) / 4 + eD + τ * eZ + 1 -
-      3 / 2 * z ^ 3 * h| ≤ fConst C M * z ^ 4 := by
+      3 / 2 * z ^ 3 * h| ≤ fConst C M τ * z ^ 4 := by
   have hE : (z ^ 2 + eK) + (eU ^ 2 - (2 + z ^ 2 - 3 / 2 * z ^ 3 * h + eN) ^ 2) / 4 + eD +
       τ * eZ + 1 - 3 / 2 * z ^ 3 * h =
       eK + eU ^ 2 / 4 + -(z ^ 4 * (1 - 3 * z * h + 9 / 4 * z ^ 2 * h ^ 2) / 4) +
@@ -274,15 +274,14 @@ theorem F_expansion {z h M C τ eN eU eK eD eZ : ℝ} (hz : 0 ≤ z) (hz1 : z �
     have h2 : (C * z ^ 4) ^ 2 = C ^ 2 * z ^ 8 := by ring
     have h3 : C ^ 2 * z ^ 8 ≤ C ^ 2 * z ^ 4 := mul_le_mul_of_nonneg_left hz8 (sq_nonneg C)
     linarith
-  have t7 : |τ * eZ| ≤ C * z ^ 4 := by
-    rw [abs_mul]
-    have := mul_le_mul hτ hZ (abs_nonneg _) zero_le_one
-    linarith
+  have t7 : |τ * eZ| ≤ |τ| * C * z ^ 4 := by
+    rw [abs_mul, mul_assoc]
+    exact mul_le_mul_of_nonneg_left hZ (abs_nonneg τ)
   have hsum := abs_add7 eK (eU ^ 2 / 4) (-(z ^ 4 * (1 - 3 * z * h + 9 / 4 * z ^ 2 * h ^ 2) / 4))
     (-((2 + z ^ 2 - 3 / 2 * z ^ 3 * h) * eN / 2)) (-(eN ^ 2 / 4)) eD (τ * eZ)
-  have hfc : fConst C M * z ^ 4 = C * z ^ 4 + C ^ 2 / 4 * z ^ 4 +
+  have hfc : fConst C M τ * z ^ 4 = C * z ^ 4 + C ^ 2 / 4 * z ^ 4 +
       (1 + 3 * M + 9 / 4 * M ^ 2) / 4 * z ^ 4 + (3 + 3 / 2 * M) * C / 2 * z ^ 4 +
-      C ^ 2 / 4 * z ^ 4 + C * z ^ 4 + C * z ^ 4 := by
+      C ^ 2 / 4 * z ^ 4 + C * z ^ 4 + |τ| * C * z ^ 4 := by
     unfold fConst; ring
   rw [hfc]
   linarith
@@ -336,7 +335,7 @@ theorem density_bound {L z q F h M C : ℝ} (hL : 0 < L) (hz : 0 < z) (hz1 : z �
 uniformly within `K z` of `ρ₀ = (3L/2)H_tt`, then for every bounded measurable weight `w` (the
 components of `𝐥 = (1, 𝐧)`) the sky averages `∫ ρ_z w dP` converge to `∫ ρ₀ w dP` as `z ↓ 0`. -/
 theorem boundary_charge_tendsto {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
-    [IsProbabilityMeasure P] {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+    [IsProbabilityMeasure P] {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [CompleteSpace V]
     {ρ : ℝ → Ω → ℝ} {ρ₀ : Ω → ℝ} {w : Ω → V} {K z₀ : ℝ} (hz₀ : 0 < z₀)
     (hint : ∀ z ∈ Ioo 0 z₀, Integrable (ρ z) P) (hint0 : Integrable ρ₀ P)
     (hw : AEStronglyMeasurable w P) (hwb : ∀ x, ‖w x‖ ≤ 1)

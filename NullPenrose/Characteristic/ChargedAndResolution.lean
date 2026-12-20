@@ -32,9 +32,9 @@ the inner bumps `G = ∑_c (Q w_c/m_δ) β_δ(x·c)`:
   `ZonalCaps.sky_ibp`, and `⟨|∇_S u|²⟩ = O(1/|log δ|)`);
 * `a∘ = ⟨u²⟩^{1/2} → a₊`.
 
-The low moments are matched up to an error that tends to zero (exact in degree `0`); the
-manuscript's exact matching through degree `N` uses equal-weight designs and the Funk–Hecke
-formula, which are not formalized here.
+The finite-test argument allows arbitrary positive quadrature. The equal-weight specialization
+in `ExactResolution` gives simultaneous equality through degree `N` at each sufficiently small
+scale.
 -/
 
 @[expose] public section
@@ -660,17 +660,16 @@ lemma smean_resG_mul (f : V3 → ℝ) (hf : Continuous f) :
 
 /-! ## 5. `prop:chresolution` for every finite set of test functions -/
 
-/-- **`prop:chresolution`, smooth construction for any finite set of `C¹` test functions.**
-For `0 < Q < a₀ < R₀`, `ν ≥ 0` and test functions `φ_k`, there are `C^∞` first cuts `u_δ` and
-charges `G_δ` (`0 < u_δ < R₀` on the sky, `G_δ ≥ 0` supported where `u_δ = R₀(1 - δ⁸)`) with
-`⟨G_δ⟩ = Q` and the exact mean doubled energy `⟨chDensity⟩ = a₊ + νa₊³` of the radial reading,
-whose moments against every `φ_k` converge to those of the radial data (`G ≡ Q`,
-`chDensity ≡ a₊ + νa₊³`), while `a∘ = ⟨u_δ²⟩^{1/2} → a₊`. -/
-theorem prop_chresolution_smooth {ν Q a₀ R₀ : ℝ} (hν : 0 ≤ ν) (hQ : 0 < Q) (hQa : Q < a₀)
-    (haR : a₀ < R₀) {K : ℕ} (φ : Fin K → V3 → ℝ) (hφ : ∀ k, ContDiff ℝ 1 (φ k)) :
+/-- Calibrate a prescribed positive quadrature to the exact mean reading. -/
+theorem calibrate_quadrature {ν Q a₀ R₀ : ℝ} (hν : 0 ≤ ν) (hQ : 0 < Q) (hQa : Q < a₀)
+    (haR : a₀ < R₀) {K : ℕ} (φ : Fin K → V3 → ℝ) (hφ : ∀ k, ContDiff ℝ 1 (φ k))
+    (hunit : ∀ c ∈ t, c ⬝ᵥ c = 1) (hw0 : ∀ c ∈ t, 0 ≤ w c)
+    (hw1 : ∑ c ∈ t, w c = 1) (hquad : ∀ k, ∑ c ∈ t, w c * φ k c = smean (φ k)) :
     ∃ aplus ∈ Ioo a₀ R₀,
       aplus + ν * aplus ^ 3 = a₀ + ν * a₀ ^ 3 + Q ^ 2 * (1 / a₀ - 1 / R₀) ∧
       ∃ u G : ℝ → V3 → ℝ,
+        (∀ᶠ δ in 𝓝[>] (0:ℝ), ∃ s, Good t R₀ δ ∧ 0 < s ∧ s ≤ resS R₀ δ ∧
+          u δ = resu t R₀ δ s ∧ G δ = resG t w Q δ) ∧
         (∀ᶠ δ in 𝓝[>] (0:ℝ),
           ContDiff ℝ (⊤ : ℕ∞) (u δ) ∧ ContDiff ℝ (⊤ : ℕ∞) (G δ) ∧
           Continuous (fun ω : ℝ × ℝ => chDensity ν R₀ (u δ) (G δ) ω.1 ω.2) ∧
@@ -694,7 +693,6 @@ theorem prop_chresolution_smooth {ν Q a₀ R₀ : ℝ} (hν : 0 ≤ ν) (hQ : 0
     have h3 : xa ^ 3 < R₀ ^ 3 := pow_lt_pow_left₀ hx.2 hxa0.le (by norm_num)
     have := mul_le_mul_of_nonneg_left h3.le hν
     linarith [hx.2]
-  obtain ⟨t, w, hunit, hw0, hw1, hquad⟩ := exists_sky_quadrature φ fun k => (hφ k).continuous
   obtain ⟨D, hD, hsepD⟩ := exists_sep t
   -- good scales
   have hev1 : ∀ᶠ δ in 𝓝[>] (0:ℝ), Good t R₀ δ := by
@@ -740,7 +738,10 @@ theorem prop_chresolution_smooth {ν Q a₀ R₀ : ℝ} (hν : 0 ≤ ν) (hQ : 0
       exact ⟨s, fun _ => ⟨hs, hseq⟩⟩
     · exact ⟨0, fun h => absurd h hg⟩
   choose sδ hsδ using hex
-  refine ⟨fun δ => resu t R₀ δ (sδ δ), fun δ => resG t w Q δ, ?_, ?_, ?_, ?_⟩
+  refine ⟨fun δ => resu t R₀ δ (sδ δ), fun δ => resG t w Q δ, ?_, ?_, ?_, ?_, ?_⟩
+  · filter_upwards [hev] with δ hg
+    obtain ⟨hs, -⟩ := hsδ δ hg
+    exact ⟨sδ δ, hg.1, hs.1, hs.2, rfl, rfl⟩
   · -- the construction at a good scale
     filter_upwards [hev] with δ hg
     obtain ⟨hs, hseq⟩ := hsδ δ hg
@@ -845,6 +846,34 @@ theorem prop_chresolution_smooth {ν Q a₀ R₀ : ℝ} (hν : 0 ≤ ν) (hQ : 0
         Real.norm_eq_abs, abs_of_nonneg m0]
       norm_num at m1 ⊢
       nlinarith
+
+/-- **`prop:chresolution`, smooth construction for any finite set of `C¹` test functions.**
+For `0 < Q < a₀ < R₀`, `ν ≥ 0` and test functions `φ_k`, there are `C^∞` first cuts `u_δ` and
+charges `G_δ` (`0 < u_δ < R₀` on the sky, `G_δ ≥ 0` supported where `u_δ = R₀(1 - δ⁸)`) with
+`⟨G_δ⟩ = Q` and the exact mean doubled energy `⟨chDensity⟩ = a₊ + νa₊³` of the radial reading,
+whose moments against every `φ_k` converge to those of the radial data (`G ≡ Q`,
+`chDensity ≡ a₊ + νa₊³`), while `a∘ = ⟨u_δ²⟩^{1/2} → a₊`. -/
+theorem prop_chresolution_smooth {ν Q a₀ R₀ : ℝ} (hν : 0 ≤ ν) (hQ : 0 < Q) (hQa : Q < a₀)
+    (haR : a₀ < R₀) {K : ℕ} (φ : Fin K → V3 → ℝ) (hφ : ∀ k, ContDiff ℝ 1 (φ k)) :
+    ∃ aplus ∈ Ioo a₀ R₀,
+      aplus + ν * aplus ^ 3 = a₀ + ν * a₀ ^ 3 + Q ^ 2 * (1 / a₀ - 1 / R₀) ∧
+      ∃ u G : ℝ → V3 → ℝ,
+        (∀ᶠ δ in 𝓝[>] (0:ℝ),
+          ContDiff ℝ (⊤ : ℕ∞) (u δ) ∧ ContDiff ℝ (⊤ : ℕ∞) (G δ) ∧
+          Continuous (fun ω : ℝ × ℝ => chDensity ν R₀ (u δ) (G δ) ω.1 ω.2) ∧
+          (∀ x : V3, x ⬝ᵥ x = 1 → 0 < u δ x ∧ u δ x < R₀ ∧ 0 ≤ G δ x ∧
+            (G δ x ≠ 0 → u δ x = R₀ * (1 - δ ^ 8))) ∧
+          smean (G δ) = Q ∧
+          ∫ ω, chDensity ν R₀ (u δ) (G δ) ω.1 ω.2 ∂skyProb = aplus + ν * aplus ^ 3) ∧
+        (∀ k, Tendsto (fun δ => smean fun x => G δ x * φ k x) (𝓝[>] 0)
+          (𝓝 (Q * smean (φ k)))) ∧
+        (∀ k, Tendsto (fun δ => ∫ ω, chDensity ν R₀ (u δ) (G δ) ω.1 ω.2 *
+          φ k (nVec ω.1 ω.2) ∂skyProb) (𝓝[>] 0) (𝓝 ((aplus + ν * aplus ^ 3) * smean (φ k)))) ∧
+        Tendsto (fun δ => Real.sqrt (smean fun x => u δ x ^ 2)) (𝓝[>] 0) (𝓝 aplus) := by
+  obtain ⟨t, w, hu, hw, hw1, hq⟩ := exists_sky_quadrature φ fun k => (hφ k).continuous
+  obtain ⟨a, ha, he, u, G, -, hp⟩ :=
+    calibrate_quadrature hν hQ hQa haR φ hφ hu hw hw1 hq
+  exact ⟨a, ha, he, u, G, hp⟩
 
 /-! ## 6. Every `N`: all polynomials of degree `≤ N` -/
 

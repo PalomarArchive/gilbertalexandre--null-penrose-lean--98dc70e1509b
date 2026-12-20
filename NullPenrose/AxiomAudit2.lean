@@ -51,7 +51,7 @@ public import NullPenrose.Characteristic.CapFamily
 public import NullPenrose.Characteristic.ChargedAndResolution
 
 /-!
-# Complete axiom audit (NullPenrose, shard 2/3)
+# Complete axiom audit (NullPenrose, shard 2)
 
 Every exported `theorem` and `lemma` in this library is checked with `#guard_msgs in #print axioms`
 to ensure it depends only on a subset of Lean's three standard axioms

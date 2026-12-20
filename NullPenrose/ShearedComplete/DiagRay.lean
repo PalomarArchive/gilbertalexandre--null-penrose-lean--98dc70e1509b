@@ -24,7 +24,7 @@ pairing of `eq:transport` with `X = k_a b` is computed explicitly from the cofra
   `V = (dI/φ) e¹` and `𝔴_* = m_* b`, `m_* = r(k/2 - φ' I/φ²)`, `r = √(φσ)`.
 * **`eq:rho` integrated across the break** (`Xi_eq`): `Ξ = ∫_0^∞ (d² m_*² + j r²|V|²)` with
   `j r²|V|² = j d² σ I²/φ`, from the two-piece primitive `Q = d² (φ + σφ')I²/(2φ²)`.
-* **The radial exchange** (`exchange`): for the current `𝔴` solving `eq:transport` with
+* **The radial exchange** (`exchange`): for the longitudinal projection of the current `𝔴` with
   `ℒE = g + m² Λ` (`g = ∇u`, `Λ` the angular derivative of the shear), explicitly
   `𝔴 = (𝔯φ)⁻¹ (C + (2φ(0) - φ) g + (φ m² - 2P) Λ)` with `P = ∫_0^s φ' m²`,
   `∫ X·ℒE = ∫ 2𝔴·𝔴_*`, from the primitive `-I (Φ·b)/φ²`, `Φ = C - 2(φ - φ(0))g - 2PΛ`.
@@ -734,8 +734,8 @@ variable (N : NonzeroImpactRay) (μ : ℝ) (Cv g Λ : V3)
 def wn (s : ℝ) : V3 :=
   Cv + (2 * ph N.X.u μ 0 - ph N.X.u μ s) • g + (ph N.X.u μ s * pp s - 2 * P2 μ s) • Λ
 
-/-- **The current** `𝔴 = (rφ)⁻¹(C + (2φ(0) - φ)g + (φm² - 2P)Λ) = (ℒE + Φ/φ)/r`, the solution of
-`eq:transport` with `ℒE = g + m²Λ` and flux `Φ = C - 2(φ - φ(0))g - 2PΛ`. -/
+/-- The model current. Only its longitudinal projection enters the exchange. A transverse
+component requires a separate check of the momentum equation. -/
 def wv (s : ℝ) : V3 := (N.X.r s * ph N.X.u μ s)⁻¹ • wn N μ Cv g Λ s
 
 /-- The transport flux `Φ = C - 2∫_0^s φ' ℒE = C - 2(φ - φ(0))g - 2PΛ`. -/
@@ -945,7 +945,7 @@ lemma integrableOn_kL (bv : V3) :
     (hD.integrableOn_kp.mul_const (Λ ⬝ᵥ bv)))
     (fun s _ => by simp only [Pi.add_apply]; ring) measurableSet_Ioi
 
-/-- **The radial exchange** (the proof of `prop:first`): for the current solving `eq:transport`
+/-- **The radial exchange** (the proof of `prop:first`): for the longitudinal projection
 with `ℒE = g + m²Λ`, `∫_0^∞ X·ℒE = ∫_0^∞ 2𝔴·𝔴_*`, i.e.
 `∫ k (g·b + m² Λ·b) = ∫ 2 m_* 𝔴·b`. The primitive is `-I (Φ·b)/φ²`. -/
 theorem exchange (bv : V3) :

@@ -51,7 +51,7 @@ public import NullPenrose.Characteristic.CapFamily
 public import NullPenrose.Characteristic.ChargedAndResolution
 
 /-!
-# Complete axiom audit (NullPenrose, shard 1/3)
+# Complete axiom audit (NullPenrose, shard 1)
 
 Every exported `theorem` and `lemma` in this library is checked with `#guard_msgs in #print axioms`
 to ensure it depends only on a subset of Lean's three standard axioms
@@ -5767,25 +5767,25 @@ info: 'NullPenrose.Lemma10Uniformity.fixed_point_apriori_from_coframe_M2' depend
 #guard_msgs in
 #print axioms _root_.NullPenrose.Lemma10Uniformity.fixed_point_apriori_from_coframe_M2
 /--
-info: 'NullPenrose.Lemma10Uniformity.continuousOn_k' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: 'NullPenrose.DelayAndDegree.Moment.continuousOn_k' depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs in
-#print axioms _root_.NullPenrose.Lemma10Uniformity.continuousOn_k
+#print axioms _root_.NullPenrose.DelayAndDegree.Moment.continuousOn_k
 /--
-info: 'NullPenrose.Lemma10Uniformity.continuousOn_D' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: 'NullPenrose.DelayAndDegree.Moment.continuousOn_D' depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs in
-#print axioms _root_.NullPenrose.Lemma10Uniformity.continuousOn_D
+#print axioms _root_.NullPenrose.DelayAndDegree.Moment.continuousOn_D
 /--
-info: 'NullPenrose.Lemma10Uniformity.continuousOn_travel' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: 'NullPenrose.DelayAndDegree.Moment.continuousOn_travel' depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs in
-#print axioms _root_.NullPenrose.Lemma10Uniformity.continuousOn_travel
+#print axioms _root_.NullPenrose.DelayAndDegree.Moment.continuousOn_travel
 /--
-info: 'NullPenrose.Lemma10Uniformity.continuousOn_Kker' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: 'NullPenrose.DelayAndDegree.Moment.continuousOn_Kker' depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs in
-#print axioms _root_.NullPenrose.Lemma10Uniformity.continuousOn_Kker
+#print axioms _root_.NullPenrose.DelayAndDegree.Moment.continuousOn_Kker
 /--
 info: 'NullPenrose.Lemma10Uniformity.crit2_moment_bounds_measurable' depends on axioms: [propext,
  Classical.choice,
