@@ -28,6 +28,8 @@ noncomputable section
 
 open MeasureTheory Set Filter Topology Complex Matrix Metric Function
 open scoped Real
+set_option maxSynthPendingDepth 1
+set_option relaxedAutoImplicit true
 
 namespace NullPenrose.Challenge
 

@@ -18,6 +18,7 @@ name = "NullPenrose"
 [[lean_lib]]
 name = "Challenge"
 roots = ["Challenge"]
+leanOptions = { maxSynthPendingDepth = 1, relaxedAutoImplicit = true }
 
 [[lean_lib]]
 name = "Solution"
